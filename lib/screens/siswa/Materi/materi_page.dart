@@ -25,13 +25,10 @@ class MateriPage extends StatefulWidget {
 }
 
 class _MateriPageState extends State<MateriPage> {
-  // Ambil kelas dari akun siswa yang sedang login (fallback ke 'Kelas VII' kalau kosong)
   String _kelas = 'Kelas VII';
 
-  // Daftar mata pelajaran diisi dinamis dari jadwal/database server
   List<String> _mapelList = [];
 
-  // Data materi dari database server API (disimpan per mapel)
   final Map<String, List<_Topik>> _data = {};
 
   String _selectedMapel = '';
@@ -61,7 +58,6 @@ class _MateriPageState extends State<MateriPage> {
         _kelas = auth.currentStudentClassName ?? 'Kelas Siswa';
       }
 
-      // 1. Ambil daftar mata pelajaran kelas siswa dari jadwal live
       final Set<String> mapelSet = {};
       try {
         final jadwal = await JadwalService.instance.ambilJadwalApi();
@@ -72,7 +68,6 @@ class _MateriPageState extends State<MateriPage> {
         }
       } catch (_) {}
 
-      // Fallback ke master mata pelajaran jika jadwal belum ada
       if (mapelSet.isEmpty) {
         try {
           final masterMapel = await MasterDataService.instance.fetchMapel();
@@ -84,7 +79,6 @@ class _MateriPageState extends State<MateriPage> {
         } catch (_) {}
       }
 
-      // 2. Ambil daftar materi, tugas, dan status selesai siswa dari API
       final classId = auth.currentStudentClassId;
       final items = await MateriService.instance.ambilDaftarMateri(classId: classId);
       final tugasItems = await TugasService.instance.ambilDaftarTugas(classId: classId);

@@ -17,12 +17,11 @@ class _TugasItem {
   final String endTime;
   final String endDate;
   final TugasStatus status;
+  final bool submittedLate;
 
   /// Dipakai untuk pengelompokan di tab Selesai & Terlambat.
   final String month;
 
-  /// Tugas mendesak (judul & jam deadline berwarna merah) di tab Aktif.
-  final bool isUrgent;
   final String? publicId;
 
   const _TugasItem({
@@ -34,8 +33,8 @@ class _TugasItem {
     required this.endDate,
     required this.status,
     this.month = 'November 2026',
-    this.isUrgent = false,
     this.publicId,
+    this.submittedLate = false,
   });
 
   String get deadline => '$endDate, $endTime';
@@ -74,11 +73,23 @@ class _TugasPageState extends State<TugasPage> {
     try {
       final auth = AuthService.instance;
       final classId = auth.currentStudentClassId;
-      final items = await TugasService.instance.ambilDaftarTugas(classId: classId);
+      final items = await TugasService.instance.ambilDaftarTugas(
+        classId: classId,
+      );
       if (items.isNotEmpty) {
         const bulanNama = [
-          'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-          'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+          'Januari',
+          'Februari',
+          'Maret',
+          'April',
+          'Mei',
+          'Juni',
+          'Juli',
+          'Agustus',
+          'September',
+          'Oktober',
+          'November',
+          'Desember',
         ];
         final now = DateTime.now();
         final mapped = items.map((t) {
@@ -88,10 +99,6 @@ class _TugasPageState extends State<TugasPage> {
           final status = isDone
               ? TugasStatus.selesai
               : (isLate ? TugasStatus.terlambat : TugasStatus.aktif);
-          final isUrgent = !isDone &&
-              !isLate &&
-              parsedDl != null &&
-              parsedDl.difference(now).inHours <= 24;
 
           final endDateStr = parsedDl != null
               ? '${parsedDl.day} ${bulanNama[parsedDl.month - 1]} ${parsedDl.year}'
@@ -102,6 +109,11 @@ class _TugasPageState extends State<TugasPage> {
           final monthStr = parsedDl != null
               ? '${bulanNama[parsedDl.month - 1]} ${parsedDl.year}'
               : 'Semester Berjalan';
+          final submittedLate =
+              isDone &&
+              parsedDl != null &&
+              t.submittedAt != null &&
+              t.submittedAt!.isAfter(parsedDl);
 
           return _TugasItem(
             title: t.title,
@@ -112,8 +124,8 @@ class _TugasPageState extends State<TugasPage> {
             endDate: endDateStr,
             status: status,
             month: monthStr,
-            isUrgent: isUrgent,
             publicId: t.publicId,
+            submittedLate: submittedLate,
           );
         }).toList();
         if (mounted) setState(() => _liveTugas = mapped);
@@ -230,28 +242,33 @@ class _TugasPageState extends State<TugasPage> {
                 child: _loading
                     ? const Center(child: CircularProgressIndicator())
                     : items.isEmpty
-                        ? Center(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(Icons.assignment_outlined, size: 48, color: Colors.grey),
-                                const SizedBox(height: 8),
-                                Text(
-                                  'Belum ada tugas ${isAktif ? "aktif" : _tabs[_selectedTab].toLowerCase()}',
-                                  style: AppTextStyle.bodyMedium.copyWith(color: AppColors.textSecondary),
-                                ),
-                              ],
+                    ? Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(
+                              Icons.assignment_outlined,
+                              size: 48,
+                              color: Colors.grey,
                             ),
-                          )
-                        : isAktif
-                            ? _buildFlatList(items)
-                            : _buildGroupedList(items),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Belum ada tugas ${isAktif ? "aktif" : _tabs[_selectedTab].toLowerCase()}',
+                              style: AppTextStyle.bodyMedium.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : isAktif
+                    ? _buildFlatList(items)
+                    : _buildGroupedList(items),
               ),
             ],
           ),
         ),
       ),
-
     );
   }
 
@@ -355,7 +372,9 @@ class _TugasCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final urgentColor = item.isUrgent ? Colors.red : AppColors.textPrimary;
+    final statusColor = item.status == TugasStatus.terlambat
+        ? _red
+        : AppColors.textPrimary;
 
     return Material(
       color: AppColors.white,
@@ -393,7 +412,7 @@ class _TugasCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: AppTextStyle.headingSmall.copyWith(
                               fontSize: 12,
-                              color: urgentColor,
+                              color: statusColor,
                             ),
                           ),
                         ),
@@ -407,6 +426,19 @@ class _TugasCard extends StatelessWidget {
                         color: AppColors.textPrimary,
                       ),
                     ),
+
+                    if (item.submittedLate)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 3),
+                        child: Text(
+                          'Dikumpulkan terlambat',
+                          style: TextStyle(
+                            fontSize: 8,
+                            color: Color(0xFFEF4444),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
                     const SizedBox(height: 6),
 
                     // Waktu mulai -> waktu deadline
@@ -439,7 +471,9 @@ class _TugasCard extends StatelessWidget {
                           child: _TimeBlock(
                             time: item.endTime,
                             date: item.endDate,
-                            color: item.isUrgent ? _red : null,
+                            color: item.status == TugasStatus.terlambat
+                                ? _red
+                                : null,
                           ),
                         ),
                       ],
@@ -508,11 +542,7 @@ class _StatusBadge extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: TextStyle(
-          color: fg,
-          fontSize: 8,
-          fontWeight: FontWeight.w700,
-        ),
+        style: TextStyle(color: fg, fontSize: 8, fontWeight: FontWeight.w700),
       ),
     );
   }

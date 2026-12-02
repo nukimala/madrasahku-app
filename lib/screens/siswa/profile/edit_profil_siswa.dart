@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../utilis/app_colors.dart';
 import '../../../utilis/app_text_style.dart';
 
-/// Versi DUMMY tanpa model: data dikirim sebagai teks biasa,
-/// hasil edit dikembalikan ke halaman profil lewat Map.
 class EditProfilSiswaPage extends StatefulWidget {
   final String nama;
   final String email;
@@ -47,7 +46,6 @@ class _EditProfilSiswaPageState extends State<EditProfilSiswaPage> {
   void _save() {
     if (!_formKey.currentState!.validate()) return;
 
-    // TODO: simpan ke AuthService / database kalau sudah siap
     Navigator.pop(context, {
       'nama': _nameController.text.trim(),
       'email': _emailController.text.trim(),
@@ -106,8 +104,13 @@ class _EditProfilSiswaPageState extends State<EditProfilSiswaPage> {
                           width: 87,
                           height: 87,
                           decoration: const BoxDecoration(
-                            color: Color(0xFFD9D9D9),
+                            color: AppColors.primaryLight,
                             shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.person,
+                            size: 44,
+                            color: AppColors.primary,
                           ),
                         ),
                       ),
@@ -129,8 +132,9 @@ class _EditProfilSiswaPageState extends State<EditProfilSiswaPage> {
                           if (v == null || v.trim().isEmpty) {
                             return 'Email wajib diisi';
                           }
-                          if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
-                              .hasMatch(v.trim())) {
+                          if (!RegExp(
+                            r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
+                          ).hasMatch(v.trim())) {
                             return 'Format email tidak valid';
                           }
                           return null;
@@ -157,7 +161,6 @@ class _EditProfilSiswaPageState extends State<EditProfilSiswaPage> {
               ),
             ),
 
-            // Tombol simpan
             Padding(
               padding: const EdgeInsets.fromLTRB(50, 0, 50, 20),
               child: Container(

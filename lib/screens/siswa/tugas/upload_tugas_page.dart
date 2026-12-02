@@ -36,6 +36,42 @@ class _UploadTugasPageState extends State<UploadTugasPage> {
 
   bool _isSubmitting = false;
 
+  String _formatDeadline(String value) {
+    try {
+      // Konversi waktu ke WIB (UTC+7)
+      final tanggal = DateTime.parse(
+        value,
+      ).toUtc().add(const Duration(hours: 7));
+
+      const namaBulan = [
+        'Januari',
+        'Februari',
+        'Maret',
+        'April',
+        'Mei',
+        'Juni',
+        'Juli',
+        'Agustus',
+        'September',
+        'Oktober',
+        'November',
+        'Desember',
+      ];
+
+      final hari = tanggal.day;
+      final bulan = namaBulan[tanggal.month - 1];
+      final tahun = tanggal.year;
+
+      final jam = tanggal.hour.toString().padLeft(2, '0');
+      final menit = tanggal.minute.toString().padLeft(2, '0');
+
+      return '$hari $bulan $tahun, $jam.$menit WIB';
+    } catch (e) {
+      // Jika format tanggal tidak valid, tampilkan nilai aslinya
+      return value;
+    }
+  }
+
   @override
   void dispose() {
     _noteController.dispose();
@@ -107,9 +143,9 @@ class _UploadTugasPageState extends State<UploadTugasPage> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -141,8 +177,10 @@ class _UploadTugasPageState extends State<UploadTugasPage> {
                           ),
                         ),
                         const SizedBox(width: 10),
-                        Text('Kumpulkan Tugas',
-                            style: AppTextStyle.headingSmall),
+                        Text(
+                          'Kumpulkan Tugas',
+                          style: AppTextStyle.headingSmall,
+                        ),
                       ],
                     ),
 
@@ -233,11 +271,7 @@ class _UploadTugasPageState extends State<UploadTugasPage> {
         color: AppColors.white,
         borderRadius: BorderRadius.circular(10),
         boxShadow: const [
-          BoxShadow(
-            color: Colors.black12,
-            blurRadius: 6,
-            offset: Offset(0, 3),
-          ),
+          BoxShadow(color: Colors.black12, blurRadius: 6, offset: Offset(0, 3)),
         ],
       ),
       child: Row(
@@ -270,8 +304,9 @@ class _UploadTugasPageState extends State<UploadTugasPage> {
                   ),
                 ),
                 const SizedBox(height: 2),
+
                 Text(
-                  widget.deadline,
+                  _formatDeadline(widget.deadline),
                   style: const TextStyle(
                     color: Color(0xFFEF4444),
                     fontSize: 12,
@@ -371,11 +406,7 @@ class _UploadTugasPageState extends State<UploadTugasPage> {
         color: AppColors.white,
         borderRadius: BorderRadius.circular(10),
         boxShadow: const [
-          BoxShadow(
-            color: Colors.black12,
-            blurRadius: 4,
-            offset: Offset(0, 2),
-          ),
+          BoxShadow(color: Colors.black12, blurRadius: 4, offset: Offset(0, 2)),
         ],
       ),
       child: TextField(

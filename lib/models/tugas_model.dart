@@ -1,11 +1,31 @@
 const _bulanPendek = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-  'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mei',
+  'Jun',
+  'Jul',
+  'Agu',
+  'Sep',
+  'Okt',
+  'Nov',
+  'Des',
 ];
 
 const _bulanPanjang = [
-  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
 ];
 
 String _jam(DateTime d) =>
@@ -18,7 +38,6 @@ String formatTglJamPendek(DateTime d) =>
 // Contoh: 11 Desember 2026, 23.59
 String formatTglJamPanjang(DateTime d) =>
     '${d.day} ${_bulanPanjang[d.month - 1]} ${d.year}, ${_jam(d)}';
-
 
 enum StatusSiswa { selesai, terlambat, belum }
 
@@ -85,6 +104,8 @@ class TugasItem {
   final int? topicId;
   final int? topicMinggu;
   final String? topicNama;
+  final DateTime? createdAt;
+  final DateTime? submittedAt;
 
   const TugasItem({
     required this.id,
@@ -102,6 +123,8 @@ class TugasItem {
     this.topicId,
     this.topicMinggu,
     this.topicNama,
+    this.createdAt,
+    this.submittedAt,
   });
 
   factory TugasItem.fromJson(Map<String, dynamic> json) {
@@ -110,9 +133,20 @@ class TugasItem {
     final subj = json['subject'];
     final topic = json['topic'];
     return TugasItem(
-      id: json['id'] is int ? json['id'] : int.tryParse(json['id'].toString()) ?? 0,
+      id: json['id'] is int
+          ? json['id']
+          : int.tryParse(json['id'].toString()) ?? 0,
       publicId: (json['public_id'] ?? json['id'] ?? '').toString(),
       title: (json['title'] ?? '').toString(),
+      createdAt: DateTime.tryParse(
+        (json['created_at'] ?? json['createdAt'] ?? '').toString(),
+      ),
+
+      submittedAt: sub is Map
+          ? DateTime.tryParse(
+              (sub['submitted_at'] ?? sub['created_at'] ?? '').toString(),
+            )
+          : null,
       instructions: (json['description'] ?? json['instructions'])?.toString(),
       deadline: (json['due_at'] ?? json['deadline'] ?? '').toString(),
       subjectName: subj is Map
@@ -122,12 +156,15 @@ class TugasItem {
           ? (cls['name'] ?? '').toString()
           : (json['class_name'] ?? '').toString(),
       classId: cls is Map
-          ? (cls['id'] is int ? cls['id'] as int : int.tryParse(cls['id']?.toString() ?? '') ?? 0)
+          ? (cls['id'] is int
+                ? cls['id'] as int
+                : int.tryParse(cls['id']?.toString() ?? '') ?? 0)
           : (json['class_id'] is int
-              ? json['class_id'] as int
-              : int.tryParse(json['class_id']?.toString() ?? '') ?? 0),
-      teacherName: (json['teacher_name'] ?? json['author_name'] ?? '').toString(),
-      isSubmitted: sub != null,
+                ? json['class_id'] as int
+                : int.tryParse(json['class_id']?.toString() ?? '') ?? 0),
+      teacherName: (json['teacher_name'] ?? json['author_name'] ?? '')
+          .toString(),
+      isSubmitted: sub is Map && sub.isNotEmpty,
       score: sub is Map && sub['score'] != null
           ? (double.tryParse(sub['score'].toString())?.round())
           : null,
@@ -135,10 +172,14 @@ class TugasItem {
           ? (sub['feedback'] ?? sub['teacher_feedback'])?.toString()
           : null,
       topicId: topic is Map
-          ? (topic['id'] is int ? topic['id'] as int : int.tryParse(topic['id']?.toString() ?? ''))
+          ? (topic['id'] is int
+                ? topic['id'] as int
+                : int.tryParse(topic['id']?.toString() ?? ''))
           : null,
       topicMinggu: topic is Map
-          ? (topic['minggu'] is int ? topic['minggu'] as int : int.tryParse(topic['minggu']?.toString() ?? ''))
+          ? (topic['minggu'] is int
+                ? topic['minggu'] as int
+                : int.tryParse(topic['minggu']?.toString() ?? ''))
           : null,
       topicNama: topic is Map ? topic['nama']?.toString() : null,
     );

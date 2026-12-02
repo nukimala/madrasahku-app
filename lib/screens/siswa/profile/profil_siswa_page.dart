@@ -44,13 +44,16 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
       final sName = _authService.currentStudentName;
       if (sName != null && sName.isNotEmpty) _nama = sName;
       if (_authService.currentNisn.isNotEmpty) _nisn = _authService.currentNisn;
-      if (_authService.currentEmail.isNotEmpty) _email = _authService.currentEmail;
+      if (_authService.currentEmail.isNotEmpty)
+        _email = _authService.currentEmail;
       if (_authService.currentStudentClassName != null &&
           _authService.currentStudentClassName!.isNotEmpty) {
         _kelas = _authService.currentStudentClassName!;
       }
-      if (_authService.currentAddress.isNotEmpty) _alamat = _authService.currentAddress;
-      if (_authService.currentWaliKelas.isNotEmpty) _waliKelas = _authService.currentWaliKelas;
+      if (_authService.currentAddress.isNotEmpty)
+        _alamat = _authService.currentAddress;
+      if (_authService.currentWaliKelas.isNotEmpty)
+        _waliKelas = _authService.currentWaliKelas;
     });
   }
 
@@ -153,7 +156,11 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
                 if (!context.mounted) return;
                 if (res['success'] != true) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(res['message'] ?? 'Gagal mengubah password.')),
+                    SnackBar(
+                      content: Text(
+                        res['message'] ?? 'Gagal mengubah password.',
+                      ),
+                    ),
                   );
                   return;
                 }
@@ -357,12 +364,13 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
       child: Column(
         children: [
           Container(
-            width: 87,
-            height: 87,
+            width: 80,
+            height: 80,
             decoration: const BoxDecoration(
-              color: Color(0xFFD9D9D9),
+              color: AppColors.primaryLight,
               shape: BoxShape.circle,
             ),
+            child: const Icon(Icons.person, size: 42, color: AppColors.primary),
           ),
           const SizedBox(height: 14),
           Text(

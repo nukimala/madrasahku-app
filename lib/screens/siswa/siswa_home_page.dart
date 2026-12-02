@@ -35,29 +35,87 @@ class _SiswaHomePageState extends State<SiswaHomePage> {
     _muatDataSiswa();
   }
 
+  String _formatDeadline(String value) {
+    try {
+      final tanggal = DateTime.parse(
+        value,
+      ).toUtc().add(const Duration(hours: 7));
+
+      const bulan = [
+        'Januari',
+        'Februari',
+        'Maret',
+        'April',
+        'Mei',
+        'Juni',
+        'Juli',
+        'Agustus',
+        'September',
+        'Oktober',
+        'November',
+        'Desember',
+      ];
+
+      final jam = tanggal.hour.toString().padLeft(2, '0');
+      final menit = tanggal.minute.toString().padLeft(2, '0');
+
+      return '${tanggal.day} ${bulan[tanggal.month - 1]} '
+          '${tanggal.year}, $jam.$menit WIB';
+    } catch (_) {
+      return value;
+    }
+  }
+
   Future<void> _muatDataSiswa() async {
     setState(() => _loading = true);
+
     try {
       final classId = AuthService.instance.currentStudentClassId;
-      final materi = await MateriService.instance.ambilDaftarMateri(classId: classId);
-      final completedIds = await MateriService.instance.ambilMateriSelesai();
-      final tugas = await TugasService.instance.ambilDaftarTugas(classId: classId);
-      await JadwalService.instance.ambilJadwalApi();
 
-      final belumDikerjakan = tugas.where((t) => !t.isSubmitted).toList();
+      final materi = await MateriService.instance.ambilDaftarMateri(
+        classId: classId,
+      );
+
+      final completedIds = await MateriService.instance.ambilMateriSelesai();
+
+      final tugas = await TugasService.instance.ambilDaftarTugas(
+        classId: classId,
+      );
+
+      // Ambil tugas yang belum dikumpulkan.
+      final tugasBelumDikerjakan = tugas.where((t) => !t.isSubmitted).toList();
+
+      // Urutkan dari tugas terbaru.
+      tugasBelumDikerjakan.sort((a, b) {
+        if (a.createdAt != null && b.createdAt != null) {
+          return b.createdAt!.compareTo(a.createdAt!);
+        }
+
+        return b.id.compareTo(a.id);
+      });
+
+      await JadwalService.instance.ambilJadwalApi();
 
       if (mounted) {
         setState(() {
-          _jumlahMateri = materi.where((m) => !completedIds.contains(m.id)).length;
-          _jumlahTugas = belumDikerjakan.length;
-          _tugasTerbaru = (belumDikerjakan.isNotEmpty ? belumDikerjakan : tugas)
-              .take(3)
-              .toList();
+          _jumlahMateri = materi
+              .where((m) => !completedIds.contains(m.id))
+              .length;
+
+          _jumlahTugas = tugasBelumDikerjakan.length;
+
+          // Tampilkan maksimal 3 tugas yang belum dikumpulkan.
+          _tugasTerbaru = tugasBelumDikerjakan.take(3).toList();
+
           _loading = false;
         });
       }
-    } catch (_) {
-      if (mounted) setState(() => _loading = false);
+    } catch (e) {
+      debugPrint('Gagal memuat data siswa: $e');
+
+      if (mounted) {
+        setState(() => _loading = false);
+      }
     }
   }
 
@@ -98,171 +156,169 @@ class _SiswaHomePageState extends State<SiswaHomePage> {
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header siswa
-          Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFE5E7EB),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.person,
-                  size: 32,
-                  color: Color(0xFF374151),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Assalamu’alaikum,', style: AppTextStyle.bodySmall),
-                    Text(
-                      AuthService.instance.currentStudentName ?? 'Siswa',
-                      style: AppTextStyle.headingSmall,
-                    ),
-                    Text('Siswa', style: AppTextStyle.bodySmall),
-                  ],
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 24),
-
-          // Banner utama
-          Container(
-            width: double.infinity,
-            height: 130,
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF2F9E62), Color(0xFF4ADE80)],
-                begin: Alignment.bottomLeft,
-                end: Alignment.topRight,
-              ),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Stack(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Header siswa
+            Row(
               children: [
-                Positioned(
-                  left: 16,
-                  top: 16,
-                  right: 12,
-                  child: Text(
-                    'Jadikan Ilmu sebagai\n'
-                    'jalan meraih ridha Allah',
-                    style: AppTextStyle.headingSmall.copyWith(
-                      color: AppColors.white,
-                      fontSize: 12,
-                    ),
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFE5E7EB),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.person,
+                    size: 32,
+                    color: Color(0xFF374151),
                   ),
                 ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: Image.asset(
-                    'assets/image/masjid.png',
-                    height: 180,
-                    fit: BoxFit.contain,
-                    alignment: Alignment.bottomCenter,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Assalamu’alaikum,', style: AppTextStyle.bodySmall),
+                      Text(
+                        AuthService.instance.currentStudentName ?? 'Siswa',
+                        style: AppTextStyle.headingSmall,
+                      ),
+                      Text('Siswa', style: AppTextStyle.bodySmall),
+                    ],
                   ),
                 ),
               ],
             ),
-          ),
 
-          const SizedBox(height: 28),
+            const SizedBox(height: 24),
 
-          // Aktivitas Pembelajaran
-          Text(
-            'Aktivitas Pembelajaran',
-            style: AppTextStyle.headingSmall.copyWith(fontSize: 12),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: _ActivityCard(
-                  icon: Icons.menu_book_outlined,
-                  count: '$_jumlahMateri',
-                  label: 'Materi Belum Dibaca',
-                  onTap: () => _changePage(1),
-                ),
-              ),
-              const SizedBox(width: 20),
-              Expanded(
-                child: _ActivityCard(
-                  icon: Icons.assignment_turned_in_outlined,
-                  count: '$_jumlahTugas',
-                  label: 'Tugas Perlu Dikerjakan',
-                  onTap: () => _changePage(2),
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 28),
-
-          // Tugas terbaru
-          Text(
-            'Tugas Terbaru',
-            style: AppTextStyle.headingSmall.copyWith(fontSize: 14),
-          ),
-          const SizedBox(height: 12),
-          if (_loading)
-            const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: CircularProgressIndicator(),
-              ),
-            )
-          else if (_tugasTerbaru.isEmpty)
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(16),
+              height: 130,
+              clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
-                color: Colors.white,
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF2F9E62), Color(0xFF4ADE80)],
+                  begin: Alignment.bottomLeft,
+                  end: Alignment.topRight,
+                ),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Text(
-                'Belum ada tugas baru yang perlu dikerjakan.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.grey, fontSize: 13),
-              ),
-            )
-          else
-            ..._tugasTerbaru.map(
-              (t) => Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: _TaskCard(
-                  title: t.subjectName,
-                  line1: t.title,
-                  line2: 'Batas: ${t.deadline}',
-                  isNew: !t.isSubmitted,
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => UploadTugasPage(
-                        title: t.title,
-                        subject: t.subjectName,
-                        deadline: t.deadline,
-                        publicId: t.publicId,
+              child: Stack(
+                children: [
+                  Positioned(
+                    left: 16,
+                    top: 16,
+                    right: 12,
+                    child: Text(
+                      'Jadikan Ilmu sebagai\n'
+                      'jalan meraih ridha Allah',
+                      style: AppTextStyle.headingSmall.copyWith(
+                        color: AppColors.white,
+                        fontSize: 12,
                       ),
                     ),
-                  ).then((_) => _muatDataSiswa()),
-                ),
+                  ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: Image.asset(
+                      'assets/image/masjid.png',
+                      height: 180,
+                      fit: BoxFit.contain,
+                      alignment: Alignment.bottomCenter,
+                    ),
+                  ),
+                ],
               ),
             ),
-        ],
-      ),
+
+            const SizedBox(height: 28),
+
+            Text(
+              'Aktivitas Pembelajaran',
+              style: AppTextStyle.headingSmall.copyWith(fontSize: 12),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: _ActivityCard(
+                    icon: Icons.menu_book_outlined,
+                    count: '$_jumlahMateri',
+                    label: 'Materi Belum Dibaca',
+                    onTap: () => _changePage(1),
+                  ),
+                ),
+                const SizedBox(width: 20),
+                Expanded(
+                  child: _ActivityCard(
+                    icon: Icons.assignment_turned_in_outlined,
+                    count: '$_jumlahTugas',
+                    label: 'Tugas Perlu Dikerjakan',
+                    onTap: () => _changePage(2),
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 28),
+
+            // Tugas terbaru
+            Text(
+              'Tugas Terbaru',
+              style: AppTextStyle.headingSmall.copyWith(fontSize: 14),
+            ),
+            const SizedBox(height: 12),
+            if (_loading)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: CircularProgressIndicator(),
+                ),
+              )
+            else if (_tugasTerbaru.isEmpty)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Text(
+                  'Belum ada tugas baru yang perlu dikerjakan.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.grey, fontSize: 13),
+                ),
+              )
+            else
+              ..._tugasTerbaru.map(
+                (t) => Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _TaskCard(
+                    title: t.subjectName,
+                    line1: t.title,
+                    line2: 'Batas: ${_formatDeadline(t.deadline)}',
+                    isNew: !t.isSubmitted,
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => UploadTugasPage(
+                          title: t.title,
+                          subject: t.subjectName,
+                          deadline: t.deadline,
+                          publicId: t.publicId,
+                        ),
+                      ),
+                    ).then((_) => _muatDataSiswa()),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

@@ -6,7 +6,7 @@ import '../../../utilis/app_colors.dart';
 import '../../../utilis/app_text_style.dart';
 
 class DetailMateriPage extends StatefulWidget {
-  /// Judul materi, contoh: "Minggu 1 - Persamaan Linear"
+
   final String judul;
   final String mapel;
   final String kelas;
@@ -71,7 +71,6 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
         );
         if (launched) return;
       } catch (_) {
-        // Fallback ke salin tautan jika gagal membuka browser/aplikasi eksternal.
       }
     }
 
@@ -120,7 +119,6 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
 
               const SizedBox(height: 16),
 
-              // Viewer halaman materi
               Container(
                 width: double.infinity,
                 height: 280,
@@ -190,7 +188,6 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
 
               const SizedBox(height: 8),
 
-              // Navigasi halaman
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -214,7 +211,6 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
 
               const SizedBox(height: 8),
 
-              // Download File
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: SizedBox(
@@ -243,7 +239,6 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
 
               const SizedBox(height: 12),
 
-              // Selesaikan Materi
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: SizedBox(
