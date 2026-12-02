@@ -39,21 +39,20 @@ class _EditAdminProfilePageState extends State<EditAdminProfilePage> {
     super.dispose();
   }
 
-  void _save() {
+  Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final updated = AuthService.instance.updateAdminProfile(
-      AdminProfile(
-        namaLengkap: _nameController.text,
-        email: _emailController.text,
-        username: _usernameController.text,
-        nomorTelepon: _phoneController.text,
-      ),
+    final ok = await AuthService.instance.updateProfile(
+      name: _nameController.text.trim(),
+      email: _emailController.text.trim(),
+      username: _usernameController.text.trim(),
+      noHp: _phoneController.text.trim(),
     );
-    if (!updated) {
+    if (!mounted) return;
+    if (!ok) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Email atau username sudah digunakan akun lain.'),
+          content: Text('Gagal menyimpan profil ke server. Coba lagi.'),
         ),
       );
       return;

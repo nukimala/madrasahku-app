@@ -19,12 +19,6 @@ class _LoginPageState extends State<LoginPage> {
   bool _obscurePassword = true;
   bool _isLoading = false;
 
-  final Map<String, Map<String, String>> _demoUsers = {
-    'admin@madrasahku.sch.id': {'password': 'admin123', 'role': 'admin'},
-    'guru@madrasahku.sch.id': {'password': 'guru123', 'role': 'guru'},
-    'siswa@madrasahku.sch.id': {'password': 'siswa123', 'role': 'siswa'},
-  };
-
   void _showMessage(String message) {
     ScaffoldMessenger.of(
       context,
@@ -47,19 +41,14 @@ class _LoginPageState extends State<LoginPage> {
     if (!mounted) return;
 
     final authService = AuthService.instance;
-    // Coba login via REST API live database terlebih dahulu
     final success = await authService.login(email, password);
     if (!mounted) return;
     if (!success) {
-      // Jika akun demo offline cocok, gunakan demo
-      final user = _demoUsers[email];
-      if (user != null && user['password'] == password) {
-        authService.startDemoSession(user['role']!);
-      } else {
-        setState(() => _isLoading = false);
-        _showMessage('Username/email atau password salah.');
-        return;
-      }
+      setState(() => _isLoading = false);
+      _showMessage(
+        authService.lastLoginError ?? 'Username/email atau password salah.',
+      );
+      return;
     }
 
     if (!mounted) return;

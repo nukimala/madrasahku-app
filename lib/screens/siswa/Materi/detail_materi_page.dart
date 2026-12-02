@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../utilis/app_colors.dart';
 import '../../../utilis/app_text_style.dart';
@@ -52,7 +53,7 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
     Navigator.pop(context, true); // beri tahu halaman daftar bahwa materi selesai
   }
 
-  Future<void> _salinLinkFile() async {
+  Future<void> _bukaAtauUnduhFile() async {
     final url = widget.fileUrl?.trim() ?? '';
     if (url.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -60,10 +61,24 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
       );
       return;
     }
+
+    final uri = Uri.tryParse(url);
+    if (uri != null && (uri.scheme == 'http' || uri.scheme == 'https')) {
+      try {
+        final launched = await launchUrl(
+          uri,
+          mode: LaunchMode.externalApplication,
+        );
+        if (launched) return;
+      } catch (_) {
+        // Fallback ke salin tautan jika gagal membuka browser/aplikasi eksternal.
+      }
+    }
+
     await Clipboard.setData(ClipboardData(text: url));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Tautan lampiran disalin: $url')),
+      SnackBar(content: Text('Gagal membuka file otomatis. Tautan disalin: $url')),
     );
   }
 
@@ -206,7 +221,7 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
                   width: double.infinity,
                   height: 36,
                   child: OutlinedButton(
-                    onPressed: _salinLinkFile,
+                    onPressed: _bukaAtauUnduhFile,
                     style: OutlinedButton.styleFrom(
                       backgroundColor: AppColors.white,
                       foregroundColor: _green,
@@ -216,7 +231,7 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
                       ),
                     ),
                     child: const Text(
-                      'Salin Tautan File',
+                      'Buka / Unduh File',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../models/jadwal_model.dart';
+import '../../../services/guru_service.dart';
 import '../../../services/jadwal_service.dart';
 import '../../../services/master_data_service.dart';
 import '../../../utilis/app_colors.dart';
@@ -43,6 +44,8 @@ class _TambahJadwalPageState extends State<TambahJadwalPage> {
   // lalu diperbarui dari database melalui MasterDataService.
   late List<String> _daftarKelas;
   late List<String> _daftarRuang;
+  late List<String> _daftarMapel;
+  late List<String> _daftarGuru;
 
   bool get _isEditing => widget.jadwal != null;
 
@@ -64,31 +67,74 @@ class _TambahJadwalPageState extends State<TambahJadwalPage> {
 
     _daftarKelas = {...JadwalService.daftarKelas, ?_kelas}.toList();
     _daftarRuang = {...JadwalService.daftarRuang, ?_ruang}.toList();
-    _loadKelasDanRuang();
+    _daftarMapel = {...JadwalService.daftarMapel, ?_mapel}.toList();
+    _daftarGuru = {...JadwalService.daftarGuru, ?_guru}.toList();
+    _loadMasterData();
   }
 
-  /// Mengambil daftar kelas terbaru dari API/database agar pilihan kelas dan
-  /// ruang di form jadwal selalu sinkron dengan Data Kelas di server.
-  Future<void> _loadKelasDanRuang() async {
+  /// Mengambil daftar kelas, ruang, mapel, dan guru terbaru dari API/database
+  /// agar semua dropdown di form jadwal selalu sinkron dengan server.
+  Future<void> _loadMasterData() async {
     try {
-      final kelasList = await MasterDataService.instance.fetchKelas();
-      if (!mounted || kelasList.isEmpty) return;
+      final results = await Future.wait<List<dynamic>>([
+        () async {
+          try {
+            return await MasterDataService.instance.fetchKelas();
+          } catch (_) {
+            return const <dynamic>[];
+          }
+        }(),
+        () async {
+          try {
+            return await MasterDataService.instance.fetchMapel();
+          } catch (_) {
+            return const <dynamic>[];
+          }
+        }(),
+        () async {
+          try {
+            return await GuruService().fetchAll();
+          } catch (_) {
+            return const <dynamic>[];
+          }
+        }(),
+      ]);
+      if (!mounted) return;
 
-      final kelasNames = kelasList
-          .map((k) => k.nama.trim())
-          .where((nama) => nama.isNotEmpty)
-          .toSet();
-      final ruangNames = kelasNames
-          .map(
-            (nama) => nama.startsWith('Kelas ')
-                ? 'Ruang $nama'
-                : 'Ruang Kelas $nama',
-          )
-          .toSet();
+      final kelasList = results[0];
+      final mapelList = results[1];
+      final guruList = results[2];
 
       setState(() {
-        _daftarKelas = <String>{...kelasNames, ?_kelas}.toList();
-        _daftarRuang = <String>{...ruangNames, ?_ruang}.toList();
+        if (kelasList.isNotEmpty) {
+          final kelasNames = kelasList
+              .map((k) => k.nama.toString().trim())
+              .where((nama) => nama.isNotEmpty)
+              .toSet();
+          final ruangNames = kelasNames
+              .map(
+                (nama) => nama.startsWith('Kelas ')
+                    ? 'Ruang $nama'
+                    : 'Ruang Kelas $nama',
+              )
+              .toSet();
+          _daftarKelas = <String>{...kelasNames, ?_kelas}.toList();
+          _daftarRuang = <String>{...ruangNames, ?_ruang}.toList();
+        }
+        if (mapelList.isNotEmpty) {
+          final mapelNames = mapelList
+              .map((m) => m.nama.toString().trim())
+              .where((nama) => nama.isNotEmpty)
+              .toSet();
+          _daftarMapel = <String>{...mapelNames, ?_mapel}.toList();
+        }
+        if (guruList.isNotEmpty) {
+          final guruNames = guruList
+              .map((g) => g.nama.toString().trim())
+              .where((nama) => nama.isNotEmpty)
+              .toSet();
+          _daftarGuru = <String>{...guruNames, ?_guru}.toList();
+        }
       });
     } catch (_) {
       // Jika offline / gagal memuat dari API, tetap gunakan data fallback awal.
@@ -356,7 +402,7 @@ class _TambahJadwalPageState extends State<TambahJadwalPage> {
 
                         // Susun daftar pilihan dropdown tanpa menyertakan `mapelAwal` saat mode edit.
                         final pilihanMapel = <String>{
-                          ...JadwalService.daftarMapel,
+                          ..._daftarMapel,
                           // Pastikan mapel baru yang dipilih user tetap ada di daftar jika belum termasuk.
                           if (!mapelMasihAwal && _mapel != null) _mapel!,
                         }.where((item) => !_isEditing || item != mapelAwal).toList();
@@ -385,7 +431,7 @@ class _TambahJadwalPageState extends State<TambahJadwalPage> {
                     _DropdownField<String>(
                       hint: 'Pilih guru',
                       value: _guru,
-                      items: {...JadwalService.daftarGuru, ?_guru}.toList(),
+                      items: {..._daftarGuru, ?_guru}.toList(),
                       label: (item) => item,
                       onChanged: (value) => setState(() => _guru = value),
                       validator: (value) => value == null ? 'Pilih guru' : null,

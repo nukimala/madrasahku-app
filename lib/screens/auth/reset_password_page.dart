@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../services/auth_service.dart';
 
 class ResetPasswordPage extends StatefulWidget {
   const ResetPasswordPage({super.key});
@@ -19,13 +20,18 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     super.dispose();
   }
 
-  void _resetPassword() {
+  Future<void> _resetPassword() async {
     if (!_formKey.currentState!.validate()) return;
 
-    // Hubungkan ke API reset password di sini.
+    final res = await AuthService.instance.forgotPassword(
+      _emailController.text.trim(),
+    );
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Permintaan reset password berhasil divalidasi.'),
+      SnackBar(
+        content: Text(
+          res['message'] ?? 'Permintaan reset password berhasil diproses.',
+        ),
       ),
     );
   }

@@ -93,8 +93,11 @@ class _SiswaHomePageState extends State<SiswaHomePage> {
   }
 
   Widget _buildHomeContent() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+    return RefreshIndicator(
+      onRefresh: _muatDataSiswa,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -259,6 +262,7 @@ class _SiswaHomePageState extends State<SiswaHomePage> {
               ),
             ),
         ],
+      ),
       ),
     );
   }

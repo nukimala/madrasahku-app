@@ -48,6 +48,7 @@ class AuthService {
   int? _currentStudentClassId;
   String? _currentStudentClassName;
   Map<String, dynamic> _currentProfile = {};
+  String? lastLoginError;
 
   String? get currentRole => _currentUserRole ?? _currentAccount?.role;
   String? get currentTeacherName =>
@@ -73,11 +74,9 @@ class AuthService {
     nomorTelepon: _currentUserPhone ?? _adminAccount.nomorTelepon,
   );
 
-  /// Login fleksibel: Coba REST API live dulu, fallback ke demo in-memory jika offline
+  /// Login langsung ke REST API live /auth/login
   Future<bool> login(String identifier, String password) async {
-    final normalized = identifier.trim().toLowerCase();
-
-    // 1. Panggil REST API live /auth/login
+    lastLoginError = null;
     try {
       final res = await ApiClient.instance.post(
         '/auth/login',
@@ -112,34 +111,23 @@ class AuthService {
           _currentUsername = userData['username'] ?? '';
         }
 
-        // Sinkronisasi data detail profil /me
         await fetchMe();
         return true;
       }
-    } catch (_) {}
 
-    // 2. Fallback akun demo offline jika API tidak terjangkau
-    if ((_adminAccount.email.toLowerCase() == normalized ||
-            _adminAccount.username.toLowerCase() == normalized) &&
-        _adminAccount.password == password) {
-      _currentAccount = _adminAccount;
-      _currentUserRole = 'admin';
-      _currentUserName = _adminAccount.namaLengkap;
-      return true;
-    }
-
-    for (final account in _otherAccounts) {
-      if ((account.email.toLowerCase() == normalized ||
-              account.username.toLowerCase() == normalized) &&
-          account.password == password) {
-        _currentAccount = account;
-        _currentUserRole = account.role;
-        _currentUserName = account.namaLengkap;
-        return true;
+      if (res.statusCode == 0) {
+        lastLoginError =
+            'Koneksi ke server lambat atau terputus. Periksa internet lalu coba lagi.';
+      } else {
+        lastLoginError =
+            res.errorMessage ?? 'Username/email atau password salah.';
       }
+      return false;
+    } catch (_) {
+      lastLoginError =
+          'Tidak dapat terhubung ke server. Periksa internet Anda.';
+      return false;
     }
-
-    return false;
   }
 
   /// Ambil profil detail pengguna dari /me
@@ -173,19 +161,34 @@ class AuthService {
     return false;
   }
 
-  Future<bool> updateProfile({String? email, String? alamat, String? noHp}) async {
+  Future<bool> updateProfile({
+    String? name,
+    String? username,
+    String? email,
+    String? alamat,
+    String? noHp,
+  }) async {
     try {
       final res = await ApiClient.instance.put(
         '/me',
         body: {
+          if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
+          if (username != null && username.trim().isNotEmpty)
+            'username': username.trim(),
           if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
-          if (alamat != null && alamat.trim().isNotEmpty) 'alamat': alamat.trim(),
+          if (alamat != null && alamat.trim().isNotEmpty)
+            'alamat': alamat.trim(),
           if (noHp != null && noHp.trim().isNotEmpty) 'no_hp': noHp.trim(),
         },
       );
       if (res.success && res.data != null && res.data['user'] != null) {
         final u = res.data['user'];
+        _currentUserName = u['name'] ?? _currentUserName;
         _currentUserEmail = u['email'] ?? _currentUserEmail;
+        _currentUsername = u['username'] ?? _currentUsername;
+        if (noHp != null && noHp.trim().isNotEmpty) {
+          _currentUserPhone = noHp.trim();
+        }
         if (u['profile'] is Map) {
           _currentProfile = Map<String, dynamic>.from(u['profile'] as Map);
         }
@@ -193,6 +196,21 @@ class AuthService {
       }
     } catch (_) {}
     return false;
+  }
+
+  Future<Map<String, dynamic>> forgotPassword(String identifier) async {
+    final res = await ApiClient.instance.post(
+      '/auth/forgot-password',
+      body: {'email': identifier.trim()},
+    );
+    return {
+      'success': res.success,
+      'message': res.success
+          ? (res.data is Map && res.data['message'] != null
+              ? res.data['message'].toString()
+              : 'Permintaan reset password berhasil dikirim.')
+          : (res.errorMessage ?? 'Gagal memproses permintaan reset password.'),
+    };
   }
 
   void startDemoSession(String role) {

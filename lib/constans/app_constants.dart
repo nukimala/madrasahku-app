@@ -10,5 +10,5 @@ class AppConstants {
   static const String baseUrl = liveUrl;
 
   // Timeout koneksi
-  static const Duration connectTimeout = Duration(seconds: 15);
+  static const Duration connectTimeout = Duration(seconds: 30);
 }

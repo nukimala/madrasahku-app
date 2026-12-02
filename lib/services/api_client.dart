@@ -177,13 +177,24 @@ class ApiClient {
   }) async {
     try {
       final uri = Uri.parse('${AppConstants.baseUrl}$endpoint');
-      final res = await http
+      var res = await http
           .post(
             uri,
             headers: _buildHeaders(),
             body: body != null ? jsonEncode(body) : null,
           )
           .timeout(AppConstants.connectTimeout);
+      if (res.statusCode == 401 && !endpoint.startsWith('/auth/')) {
+        if (await _tryRefreshToken()) {
+          res = await http
+              .post(
+                uri,
+                headers: _buildHeaders(),
+                body: body != null ? jsonEncode(body) : null,
+              )
+              .timeout(AppConstants.connectTimeout);
+        }
+      }
       return _handleResponse(res);
     } on SocketException {
       return const ApiResponseData(
@@ -206,13 +217,24 @@ class ApiClient {
   }) async {
     try {
       final uri = Uri.parse('${AppConstants.baseUrl}$endpoint');
-      final res = await http
+      var res = await http
           .put(
             uri,
             headers: _buildHeaders(),
             body: body != null ? jsonEncode(body) : null,
           )
           .timeout(AppConstants.connectTimeout);
+      if (res.statusCode == 401 && !endpoint.startsWith('/auth/')) {
+        if (await _tryRefreshToken()) {
+          res = await http
+              .put(
+                uri,
+                headers: _buildHeaders(),
+                body: body != null ? jsonEncode(body) : null,
+              )
+              .timeout(AppConstants.connectTimeout);
+        }
+      }
       return _handleResponse(res);
     } on SocketException {
       return const ApiResponseData(
@@ -232,9 +254,16 @@ class ApiClient {
   Future<ApiResponseData> delete(String endpoint) async {
     try {
       final uri = Uri.parse('${AppConstants.baseUrl}$endpoint');
-      final res = await http
+      var res = await http
           .delete(uri, headers: _buildHeaders())
           .timeout(AppConstants.connectTimeout);
+      if (res.statusCode == 401 && !endpoint.startsWith('/auth/')) {
+        if (await _tryRefreshToken()) {
+          res = await http
+              .delete(uri, headers: _buildHeaders())
+              .timeout(AppConstants.connectTimeout);
+        }
+      }
       return _handleResponse(res);
     } on SocketException {
       return const ApiResponseData(
@@ -257,7 +286,7 @@ class ApiClient {
     String? fileField,
     String? filePath,
   }) async {
-    try {
+    Future<http.Response> sendOnce() async {
       final uri = Uri.parse('${AppConstants.baseUrl}$endpoint');
       final req = http.MultipartRequest('POST', uri);
       req.headers.addAll(_buildHeaders(includeContentType: false));
@@ -268,7 +297,16 @@ class ApiClient {
         req.files.add(await http.MultipartFile.fromPath(fileField, filePath));
       }
       final streamed = await req.send().timeout(AppConstants.connectTimeout);
-      final res = await http.Response.fromStream(streamed);
+      return http.Response.fromStream(streamed);
+    }
+
+    try {
+      var res = await sendOnce();
+      if (res.statusCode == 401 && !endpoint.startsWith('/auth/')) {
+        if (await _tryRefreshToken()) {
+          res = await sendOnce();
+        }
+      }
       return _handleResponse(res);
     } on SocketException {
       return const ApiResponseData(

@@ -346,6 +346,7 @@ class JadwalService {
       await ambilJadwalApi();
       return;
     }
+
     final schedules = _jadwal.where((item) => item.id != id).toList();
     if (schedules.length == _jadwal.length) return;
     await _save(schedules);
@@ -415,6 +416,29 @@ class JadwalService {
       throw const FormatException(
         'Periode jadwal impor tidak sesuai dengan pilihan.',
       );
+    }
+
+    if (ApiClient.instance.accessToken != null &&
+        ApiClient.instance.accessToken!.isNotEmpty) {
+      var synced = 0;
+      for (final item in jadwalBaru) {
+        final res = await ApiClient.instance.post(
+          '/schedules',
+          body: {
+            'kelas': item.kelas ?? '',
+            'mapel': item.mataPelajaran,
+            'guru': item.guru,
+            'day_of_week': _hariToInt(item.hari),
+            'start_time': _formatJam(item.mulaiMenit ?? 420),
+            'end_time': _formatJam(item.selesaiMenit ?? 480),
+            if (item.ruang != null && item.ruang!.isNotEmpty)
+              'ruang': item.ruang,
+          },
+        );
+        if (res.success) synced++;
+      }
+      await ambilJadwalApi();
+      return synced;
     }
 
     final schedules = _jadwal
