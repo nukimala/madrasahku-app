@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../models/kelas_model.dart';
-import '../../../services/jadwal_service.dart';
+import '../../../services/guru_service.dart';
 import '../../../utilis/app_colors.dart';
 import '../../../utilis/app_text_style.dart';
 
@@ -20,13 +20,13 @@ class _TambahKelasPageState extends State<TambahKelasPage> {
   late final TextEditingController _tahunController;
   late String? _selectedTingkat;
   late String? _selectedWali;
+  late List<String> _tingkatList;
+  late List<String> _waliKelasList;
+  bool _isLoadingGuru = true;
+  String? _guruLoadError;
 
   static const _waliBelumDitentukan = 'Belum ditentukan';
-  static const _tingkatList = ['7', '8', '9'];
-  static final _waliKelasList = [
-    _waliBelumDitentukan,
-    ...JadwalService.daftarGuru,
-  ];
+  static const _defaultTingkatList = ['7', '8', '9'];
 
   @override
   void initState() {
@@ -36,8 +36,53 @@ class _TambahKelasPageState extends State<TambahKelasPage> {
     _tahunController = TextEditingController(
       text: kelas?.tahunAjaran ?? '2026/2027',
     );
-    _selectedTingkat = kelas?.tingkat;
-    _selectedWali = kelas?.waliKelas ?? _waliBelumDitentukan;
+    final rawTingkat = kelas?.tingkat.trim();
+    _selectedTingkat = (rawTingkat != null && rawTingkat.isNotEmpty)
+        ? rawTingkat
+        : null;
+    _tingkatList = <String>{
+      ..._defaultTingkatList,
+      ?_selectedTingkat,
+    }.toList();
+
+    final rawWali = kelas?.waliKelas?.trim();
+    _selectedWali = (rawWali == null || rawWali.isEmpty)
+        ? _waliBelumDitentukan
+        : rawWali;
+    _waliKelasList = <String>{
+      _waliBelumDitentukan,
+      ?_selectedWali,
+    }.toList();
+    _loadGuru();
+  }
+
+  Future<void> _loadGuru() async {
+    setState(() {
+      _isLoadingGuru = true;
+      _guruLoadError = null;
+    });
+    try {
+      final gurus = await GuruService().fetchAll();
+      if (!mounted) return;
+      final guruNames = gurus
+          .map((g) => g.nama.trim())
+          .where((nama) => nama.isNotEmpty)
+          .toSet();
+      setState(() {
+        _waliKelasList = <String>{
+          _waliBelumDitentukan,
+          ...guruNames,
+          ?_selectedWali,
+        }.toList();
+        _isLoadingGuru = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoadingGuru = false;
+        _guruLoadError = e.toString().replaceFirst('Exception: ', '');
+      });
+    }
   }
 
   @override
@@ -121,13 +166,43 @@ class _TambahKelasPageState extends State<TambahKelasPage> {
                       const SizedBox(height: 20),
                       const _FieldLabel('Wali Kelas'),
                       _DropdownInput(
-                        hint: 'Pilih Wali Kelas',
+                        hint: _isLoadingGuru
+                            ? 'Memuat daftar guru...'
+                            : 'Pilih Wali Kelas',
                         value: _selectedWali,
                         items: _waliKelasList,
                         onChanged: (value) =>
                             setState(() => _selectedWali = value),
                         validator: (_) => null,
                       ),
+                      if (_isLoadingGuru)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(
+                            'Memuat daftar guru dari server...',
+                            style: AppTextStyle.bodySmall,
+                          ),
+                        )
+                      else if (_guruLoadError != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'Gagal memuat daftar guru: $_guruLoadError',
+                                  style: AppTextStyle.bodySmall.copyWith(
+                                    color: AppColors.error,
+                                  ),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: _loadGuru,
+                                child: const Text('Coba lagi'),
+                              ),
+                            ],
+                          ),
+                        ),
                       const SizedBox(height: 20),
                       const _FieldLabel('Tahun Ajaran'),
                       _TextInput(
@@ -235,37 +310,44 @@ class _DropdownInput extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(12),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x14000000),
-          blurRadius: 6,
-          offset: Offset(0, 1),
-        ),
-      ],
-    ),
-    child: DropdownButtonFormField<String>(
-      initialValue: value,
-      isExpanded: true,
-      validator: validator,
-      onChanged: onChanged,
-      borderRadius: BorderRadius.circular(12),
-      icon: const Icon(
-        Icons.keyboard_arrow_down,
-        size: 28,
-        color: AppColors.textPrimary,
+  Widget build(BuildContext context) {
+    final uniqueItems = items.toSet().toList();
+    final safeValue = (value != null && uniqueItems.contains(value))
+        ? value
+        : null;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x14000000),
+            blurRadius: 6,
+            offset: Offset(0, 1),
+          ),
+        ],
       ),
-      decoration: _inputDecoration(hint),
-      style: AppTextStyle.bodyLarge.copyWith(fontSize: 16),
-      dropdownColor: AppColors.white,
-      hint: Text(hint, style: AppTextStyle.hint.copyWith(fontSize: 15)),
-      items: items
-          .map((item) => DropdownMenuItem(value: item, child: Text(item)))
-          .toList(),
-    ),
-  );
+      child: DropdownButtonFormField<String>(
+        initialValue: safeValue,
+        isExpanded: true,
+        validator: validator,
+        onChanged: onChanged,
+        borderRadius: BorderRadius.circular(12),
+        icon: const Icon(
+          Icons.keyboard_arrow_down,
+          size: 28,
+          color: AppColors.textPrimary,
+        ),
+        decoration: _inputDecoration(hint),
+        style: AppTextStyle.bodyLarge.copyWith(fontSize: 16),
+        dropdownColor: AppColors.white,
+        hint: Text(hint, style: AppTextStyle.hint.copyWith(fontSize: 15)),
+        items: uniqueItems
+            .map((item) => DropdownMenuItem(value: item, child: Text(item)))
+            .toList(),
+      ),
+    );
+  }
 }
 
 InputDecoration _inputDecoration(String hint) => InputDecoration(

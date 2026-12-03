@@ -1,4 +1,6 @@
+import 'package:aplikasimadrasahku/models/siswa_model.dart';
 import 'package:aplikasimadrasahku/screens/admin/siswa/data_siswa_page.dart';
+import 'package:aplikasimadrasahku/screens/admin/siswa/tambah_siswa_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -15,6 +17,46 @@ void main() {
 
     expect(find.text('Edit Data Siswa'), findsOneWidget);
     expect(find.byType(DropdownButtonFormField<String>), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('editing student whose class is not in initial fallback list does not crash', (
+    tester,
+  ) async {
+    const siswa = SiswaItem(
+      id: 15,
+      nama: 'AHMAD YUDA PRATAMA',
+      nis: '20260015',
+      kelas: '7',
+      jenisKelamin: 'Laki-laki',
+      tanggalLahir: '01/01/2013',
+    );
+
+    await tester.pumpWidget(const MaterialApp(home: TambahSiswaPage(siswa: siswa)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Edit Data Siswa'), findsOneWidget);
+    expect(find.text('7'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('editing student with "Kelas 7" prefix strips prefix cleanly', (
+    tester,
+  ) async {
+    const siswa = SiswaItem(
+      id: 16,
+      nama: 'BUDI SANTOSO',
+      nis: '20260016',
+      kelas: 'Kelas 7',
+      jenisKelamin: 'Laki-laki',
+      tanggalLahir: '01/01/2013',
+    );
+
+    await tester.pumpWidget(const MaterialApp(home: TambahSiswaPage(siswa: siswa)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Edit Data Siswa'), findsOneWidget);
+    expect(find.text('7'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

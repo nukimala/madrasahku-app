@@ -26,14 +26,9 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
   String? _selectedJenisKelamin;
 
   List<KelasOption> _kelasOptions = [];
-  List<String> _kelasList = [
-    'VII A',
-    'VII B',
-    'VIII A',
-    'VIII B',
-    'IX A',
-    'IX B',
-  ];
+  List<String> _kelasList = [];
+  bool _isLoadingKelas = true;
+  String? _kelasLoadError;
 
   final List<String> _jenisKelaminList = [
     'Laki-laki',
@@ -50,11 +45,13 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
       _namaController.text = siswa.nama;
       _nisController.text = siswa.nis;
       _tanggalController.text = siswa.tanggalLahir;
-      final kelas = siswa.kelas.replaceFirst(
-        RegExp(r'^Kelas\s+', caseSensitive: false),
-        '',
-      );
-      _selectedKelas = _kelasList.contains(kelas) ? kelas : (kelas.isNotEmpty ? kelas : null);
+      final kelas = siswa.kelas
+          .replaceFirst(RegExp(r'^Kelas\s+', caseSensitive: false), '')
+          .trim();
+      if (kelas.isNotEmpty) {
+        _selectedKelas = kelas;
+        _kelasList = [kelas];
+      }
       _selectedJenisKelamin = _jenisKelaminList.contains(siswa.jenisKelamin)
           ? siswa.jenisKelamin
           : null;
@@ -63,18 +60,34 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
   }
 
   Future<void> _loadKelas() async {
+    setState(() {
+      _isLoadingKelas = true;
+      _kelasLoadError = null;
+    });
     try {
       final list = await _siswaService.fetchKelas();
-      if (mounted && list.isNotEmpty) {
-        setState(() {
-          _kelasOptions = list;
-          _kelasList = list.map((e) => e.name).toList();
-          if (_selectedKelas != null && !_kelasList.contains(_selectedKelas)) {
-            _kelasList.insert(0, _selectedKelas!);
-          }
-        });
-      }
-    } catch (_) {}
+      if (!mounted) return;
+      final fetchedNames = list
+          .map((e) => e.name.trim())
+          .where((name) => name.isNotEmpty)
+          .toSet()
+          .toList();
+      setState(() {
+        _kelasOptions = list;
+        _kelasList = <String>{
+          if (_selectedKelas != null && !fetchedNames.contains(_selectedKelas))
+            _selectedKelas!,
+          ...fetchedNames,
+        }.toList();
+        _isLoadingKelas = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoadingKelas = false;
+        _kelasLoadError = e.toString().replaceFirst('Exception: ', '');
+      });
+    }
   }
 
   @override
@@ -115,7 +128,8 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
 
-    final matched = _kelasOptions.where((k) => k.name == _selectedKelas).firstOrNull;
+    final matched =
+        _kelasOptions.where((k) => k.name.trim() == _selectedKelas).firstOrNull;
 
     Navigator.pop(
       context,
@@ -186,12 +200,42 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
 
                       const _FieldLabel('Kelas'),
                       _AppDropdown(
-                        hint: 'Pilih Kelas',
+                        hint: _isLoadingKelas
+                            ? 'Memuat daftar kelas...'
+                            : 'Pilih Kelas',
                         value: _selectedKelas,
                         items: _kelasList,
                         onChanged: (v) => setState(() => _selectedKelas = v),
                         validator: (v) => v == null ? 'Pilih kelas' : null,
                       ),
+                      if (_isLoadingKelas)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(
+                            'Memuat daftar kelas dari server...',
+                            style: AppTextStyle.bodySmall,
+                          ),
+                        )
+                      else if (_kelasLoadError != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'Gagal memuat daftar kelas: $_kelasLoadError',
+                                  style: AppTextStyle.bodySmall.copyWith(
+                                    color: AppColors.error,
+                                  ),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: _loadKelas,
+                                child: const Text('Coba lagi'),
+                              ),
+                            ],
+                          ),
+                        ),
                       const SizedBox(height: 20),
 
                       const _FieldLabel('Jenis Kelamin'),
@@ -411,13 +455,18 @@ class _AppDropdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final uniqueItems = items.toSet().toList();
+    final safeValue = (value != null && uniqueItems.contains(value))
+        ? value
+        : null;
+
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
         boxShadow: _fieldShadow,
       ),
       child: DropdownButtonFormField<String>(
-        value: value,
+        initialValue: safeValue,
         isExpanded: true,
         validator: validator,
         onChanged: onChanged,
@@ -428,7 +477,7 @@ class _AppDropdown extends StatelessWidget {
         style: AppTextStyle.bodyLarge.copyWith(fontSize: 16),
         dropdownColor: AppColors.white,
         hint: Text(hint, style: AppTextStyle.hint.copyWith(fontSize: 15)),
-        items: items
+        items: uniqueItems
             .map((e) => DropdownMenuItem(value: e, child: Text(e)))
             .toList(),
       ),

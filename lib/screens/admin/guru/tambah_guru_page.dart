@@ -30,14 +30,9 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
 
   String? _selectedMapel;
 
-  List<String> _mapelList = [
-    'Matematika',
-    'Bahasa Indonesia',
-    'Bahasa Inggris',
-    'IPA',
-    'IPS',
-    'PAI',
-  ];
+  List<String> _mapelList = [];
+  bool _isLoadingMapel = true;
+  String? _mapelLoadError;
 
   bool get _isEditing => widget.guru != null;
 
@@ -50,26 +45,43 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
       _nipController.text = guru.nipNuptk;
       _emailController.text = guru.email;
       _teleponController.text = guru.telepon;
-      _selectedMapel = guru.mapel.isNotEmpty ? guru.mapel : null;
-      if (_selectedMapel != null && !_mapelList.contains(_selectedMapel)) {
-        _mapelList.insert(0, _selectedMapel!);
+      final mapel = guru.mapel.trim();
+      if (mapel.isNotEmpty) {
+        _selectedMapel = mapel;
+        _mapelList = [mapel];
       }
     }
     _loadMapel();
   }
 
   Future<void> _loadMapel() async {
+    setState(() {
+      _isLoadingMapel = true;
+      _mapelLoadError = null;
+    });
     try {
       final list = await _guruService.fetchMapel();
-      if (mounted && list.isNotEmpty) {
-        setState(() {
-          _mapelList = list.toSet().toList();
-          if (_selectedMapel != null && !_mapelList.contains(_selectedMapel)) {
-            _mapelList.insert(0, _selectedMapel!);
-          }
-        });
-      }
-    } catch (_) {}
+      if (!mounted) return;
+      final fetched = list
+          .map((e) => e.trim())
+          .where((e) => e.isNotEmpty)
+          .toSet()
+          .toList();
+      setState(() {
+        _mapelList = <String>{
+          if (_selectedMapel != null && !fetched.contains(_selectedMapel))
+            _selectedMapel!,
+          ...fetched,
+        }.toList();
+        _isLoadingMapel = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoadingMapel = false;
+        _mapelLoadError = e.toString().replaceFirst('Exception: ', '');
+      });
+    }
   }
 
   @override
@@ -178,13 +190,43 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
 
                       const _FieldLabel('Mata pembelajaran'),
                       _AppDropdown(
-                        hint: 'Pilih Mata Pelajaran',
+                        hint: _isLoadingMapel
+                            ? 'Memuat daftar mata pelajaran...'
+                            : 'Pilih Mata Pelajaran',
                         value: _selectedMapel,
                         items: _mapelList,
                         onChanged: (v) => setState(() => _selectedMapel = v),
                         validator: (v) =>
                             v == null ? 'Pilih mata pelajaran' : null,
                       ),
+                      if (_isLoadingMapel)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(
+                            'Memuat daftar mata pelajaran dari server...',
+                            style: AppTextStyle.bodySmall,
+                          ),
+                        )
+                      else if (_mapelLoadError != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'Gagal memuat mata pelajaran: $_mapelLoadError',
+                                  style: AppTextStyle.bodySmall.copyWith(
+                                    color: AppColors.error,
+                                  ),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: _loadMapel,
+                                child: const Text('Coba lagi'),
+                              ),
+                            ],
+                          ),
+                        ),
                       const SizedBox(height: 20),
 
                       const _FieldLabel('Email'),
@@ -407,13 +449,18 @@ class _AppDropdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final uniqueItems = items.toSet().toList();
+    final safeValue = (value != null && uniqueItems.contains(value))
+        ? value
+        : null;
+
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
         boxShadow: _fieldShadow,
       ),
       child: DropdownButtonFormField<String>(
-        value: value,
+        initialValue: safeValue,
         isExpanded: true,
         validator: validator,
         onChanged: onChanged,
@@ -424,7 +471,7 @@ class _AppDropdown extends StatelessWidget {
         style: AppTextStyle.bodyLarge.copyWith(fontSize: 16),
         dropdownColor: AppColors.white,
         hint: Text(hint, style: AppTextStyle.hint.copyWith(fontSize: 15)),
-        items: items
+        items: uniqueItems
             .map((e) => DropdownMenuItem(value: e, child: Text(e)))
             .toList(),
       ),

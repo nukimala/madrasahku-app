@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:aplikasimadrasahku/models/kelas_model.dart';
 import 'package:aplikasimadrasahku/screens/admin/kelas/data_kelas_page.dart';
 import 'package:aplikasimadrasahku/screens/admin/kelas/tambah_kelas_page.dart';
 
@@ -21,20 +22,53 @@ void main() {
     expect(find.text('Nonaktif'), findsNothing);
   });
 
-  testWidgets('wali kelas can be left unassigned and uses real teacher names', (
+  testWidgets('wali kelas defaults to Belum ditentukan without dummy list', (
     tester,
   ) async {
-    await tester.pumpWidget(const MaterialApp(home: DataKelasPage()));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('+ Tambah'));
+    await tester.pumpWidget(const MaterialApp(home: TambahKelasPage()));
     await tester.pumpAndSettle();
 
     expect(find.text('Belum ditentukan'), findsOneWidget);
-    await tester.tap(find.byType(DropdownButtonFormField<String>).last);
+    expect(find.text('Coba lagi'), findsOneWidget);
+    expect(find.byType(TambahKelasPage), findsOneWidget);
+  });
+
+  testWidgets('editing kelas with non-matching waliKelas casing does not crash', (
+    tester,
+  ) async {
+    const kelas = KelasItem(
+      id: 1,
+      nama: '7',
+      tingkat: '7',
+      waliKelas: 'Drs. SAID',
+      tahunAjaran: '2026/2027',
+    );
+
+    await tester.pumpWidget(const MaterialApp(home: TambahKelasPage(kelas: kelas)));
     await tester.pumpAndSettle();
 
-    expect(find.text('M. Abdul Haris J., S.Pd.I'), findsOneWidget);
-    expect(find.text('Drs. Said'), findsOneWidget);
-    expect(find.byType(TambahKelasPage), findsOneWidget);
+    expect(find.text('Ubah Data Kelas'), findsOneWidget);
+    expect(find.text('Drs. SAID'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('editing kelas with empty waliKelas and custom tingkat does not crash', (
+    tester,
+  ) async {
+    const kelas = KelasItem(
+      id: 2,
+      nama: '7A',
+      tingkat: 'VII',
+      waliKelas: '',
+      tahunAjaran: '2026/2027',
+    );
+
+    await tester.pumpWidget(const MaterialApp(home: TambahKelasPage(kelas: kelas)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ubah Data Kelas'), findsOneWidget);
+    expect(find.text('Belum ditentukan'), findsOneWidget);
+    expect(find.text('VII'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

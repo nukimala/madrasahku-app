@@ -12,11 +12,19 @@ class KelasOption {
     required this.level,
   });
 
-  factory KelasOption.fromJson(Map<String, dynamic> j) => KelasOption(
-        id: j['id'] is int ? j['id'] as int : int.tryParse(j['id']?.toString() ?? '') ?? 0,
-        name: (j['name'] ?? j['nama_kelas'] ?? '').toString(),
-        level: j['level'] is int ? j['level'] as int : int.tryParse(j['level']?.toString() ?? '') ?? 7,
-      );
+  factory KelasOption.fromJson(Map<String, dynamic> j) {
+    final namaKelas = (j['nama_kelas'] ?? '').toString().trim();
+    final name = (j['name'] ?? '').toString().trim();
+    return KelasOption(
+      id: j['id'] is int
+          ? j['id'] as int
+          : int.tryParse(j['id']?.toString() ?? '') ?? 0,
+      name: namaKelas.isNotEmpty ? namaKelas : name,
+      level: j['level'] is int
+          ? j['level'] as int
+          : int.tryParse((j['tingkat'] ?? j['level'])?.toString() ?? '') ?? 7,
+    );
+  }
 }
 
 class SiswaService {
@@ -81,30 +89,21 @@ class SiswaService {
   }
 
   Future<List<KelasOption>> fetchKelas() async {
-    try {
-      final res = await ApiClient.instance.get('/kelas');
-      if (!res.success) {
-        return _fallbackKelas;
-      }
-      final data = res.data;
-      if (data is List) {
-        final list = data
-            .map((e) => KelasOption.fromJson(Map<String, dynamic>.from(e as Map)))
-            .toList();
-        return list.isNotEmpty ? list : _fallbackKelas;
-      }
-      return _fallbackKelas;
-    } catch (_) {
-      return _fallbackKelas;
+    final res = await ApiClient.instance.get('/kelas');
+    if (!res.success) {
+      throw Exception(res.errorMessage ?? 'Gagal memuat daftar kelas');
     }
+    final data = res.data;
+    final rawList = data is List
+        ? data
+        : (data is Map && data['kelas'] is List ? data['kelas'] as List : null);
+    if (rawList != null) {
+      return rawList
+          .whereType<Map>()
+          .map((e) => KelasOption.fromJson(Map<String, dynamic>.from(e)))
+          .where((k) => k.name.isNotEmpty)
+          .toList();
+    }
+    return [];
   }
-
-  static const List<KelasOption> _fallbackKelas = [
-    KelasOption(id: 1, name: 'VII A', level: 7),
-    KelasOption(id: 2, name: 'VII B', level: 7),
-    KelasOption(id: 3, name: 'VIII A', level: 8),
-    KelasOption(id: 4, name: 'VIII B', level: 8),
-    KelasOption(id: 5, name: 'IX A', level: 9),
-    KelasOption(id: 6, name: 'IX B', level: 9),
-  ];
 }

@@ -441,7 +441,7 @@ class _TambahJadwalPageState extends State<TambahJadwalPage> {
                     _DropdownField<String>(
                       hint: 'Pilih ruang (opsional)',
                       value: _ruang,
-                      items: _daftarRuang,
+                      items: {..._daftarRuang, ?_ruang}.toList(),
                       label: (item) => item,
                       onChanged: (value) => setState(() => _ruang = value),
                       validator: (_) => null,

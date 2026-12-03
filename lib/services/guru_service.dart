@@ -63,40 +63,30 @@ class GuruService {
   }
 
   Future<List<String>> fetchMapel() async {
-    try {
-      final res = await ApiClient.instance.get('/mata-pelajaran');
-      if (!res.success) {
-        return _fallbackMapel;
-      }
-      final data = res.data;
-      if (data is List) {
-        final list = data
-            .map((e) => ((e is Map ? (e['name'] ?? e['nama_mapel']) : e) ?? '').toString())
-            .where((s) => s.isNotEmpty)
-            .toList();
-        return list.isNotEmpty ? list : _fallbackMapel;
-      }
-      return _fallbackMapel;
-    } catch (_) {
-      return _fallbackMapel;
+    final res = await ApiClient.instance.get('/mata-pelajaran');
+    if (!res.success) {
+      throw Exception(res.errorMessage ?? 'Gagal memuat daftar mata pelajaran');
     }
+    final data = res.data;
+    final rawList = data is List
+        ? data
+        : (data is Map && data['mata_pelajaran'] is List
+            ? data['mata_pelajaran'] as List
+            : null);
+    if (rawList != null) {
+      return rawList
+          .map((e) {
+            if (e is Map) {
+              final namaMapel = (e['nama_mapel'] ?? '').toString().trim();
+              final name = (e['name'] ?? '').toString().trim();
+              return namaMapel.isNotEmpty ? namaMapel : name;
+            }
+            return e?.toString().trim() ?? '';
+          })
+          .where((s) => s.isNotEmpty)
+          .toSet()
+          .toList();
+    }
+    return [];
   }
-
-  static const List<String> _fallbackMapel = [
-    'Matematika',
-    'Bahasa Indonesia',
-    'Bahasa Inggris',
-    'IPA',
-    'IPS',
-    'PAI',
-    'Al-Qur\'an Hadis',
-    'Akidah Akhlak',
-    'Fikih',
-    'SKI',
-    'Bahasa Arab',
-    'PJOK',
-    'Seni Budaya',
-    'Prakarya',
-    'Informatika',
-  ];
 }
