@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../models/kelas_model.dart';
+import '../../../services/guru_service.dart';
 import '../../../services/jadwal_service.dart';
 import '../../../utilis/app_colors.dart';
 import '../../../utilis/app_text_style.dart';
@@ -23,10 +24,7 @@ class _TambahKelasPageState extends State<TambahKelasPage> {
 
   static const _waliBelumDitentukan = 'Belum ditentukan';
   static const _tingkatList = ['7', '8', '9'];
-  static final _waliKelasList = [
-    _waliBelumDitentukan,
-    ...JadwalService.daftarGuru,
-  ];
+  late List<String> _waliKelasList;
 
   @override
   void initState() {
@@ -38,6 +36,31 @@ class _TambahKelasPageState extends State<TambahKelasPage> {
     );
     _selectedTingkat = kelas?.tingkat;
     _selectedWali = kelas?.waliKelas ?? _waliBelumDitentukan;
+    _waliKelasList = {
+      _waliBelumDitentukan,
+      ...JadwalService.daftarGuru,
+      ?_selectedWali,
+    }.toList();
+    _loadGuru();
+  }
+
+  Future<void> _loadGuru() async {
+    try {
+      final guruList = await GuruService().fetchAll();
+      if (!mounted || guruList.isEmpty) return;
+      final guruNames = guruList
+          .map((g) => g.nama.trim())
+          .where((nama) => nama.isNotEmpty)
+          .toSet();
+      if (guruNames.isEmpty) return;
+      setState(() {
+        _waliKelasList = {
+          _waliBelumDitentukan,
+          ...guruNames,
+          ?_selectedWali,
+        }.toList();
+      });
+    } catch (_) {}
   }
 
   @override

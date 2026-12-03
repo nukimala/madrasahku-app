@@ -138,16 +138,39 @@ class _DataMapelPageState extends State<DataMapelPage> {
     }
   }
 
+  Future<void> _toggleStatus(MapelItem mapel) async {
+    if (mapel.id == null) return;
+    final updated = mapel.copyWith(aktif: !mapel.aktif);
+    try {
+      await MasterDataService.instance.updateMapel(mapel.id!, updated);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            updated.aktif
+                ? '${mapel.nama} diaktifkan'
+                : '${mapel.nama} dinonaktifkan',
+          ),
+        ),
+      );
+      _fetchMapel();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    }
+  }
+
   void _handleAction(MapelItem mapel, String action) {
     switch (action) {
       case 'edit':
         _openForm(mapel: mapel);
       case 'status':
-        setState(() {
-          final index = _mapelList.indexOf(mapel);
-          if (index != -1)
-            _mapelList[index] = mapel.copyWith(aktif: !mapel.aktif);
-        });
+        _toggleStatus(mapel);
       case 'delete':
         _confirmDelete(mapel);
     }
