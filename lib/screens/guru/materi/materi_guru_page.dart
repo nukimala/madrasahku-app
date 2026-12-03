@@ -1444,6 +1444,7 @@ class _Dropdown extends StatelessWidget {
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: items.contains(value) ? value : null,
+          dropdownColor: Colors.white,
           hint: Text(hint, style: const TextStyle(fontSize: 12)),
           isExpanded: true,
           icon: const Icon(Icons.keyboard_arrow_down, size: 20),

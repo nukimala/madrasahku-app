@@ -92,6 +92,7 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
+          backgroundColor: AppColors.white,
           title: Text('Ubah Password', style: AppTextStyle.headingSmall),
           content: Form(
             key: formKey,
@@ -192,6 +193,7 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
     final shouldLogout = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.white,
         title: Text('Keluar dari akun?', style: AppTextStyle.headingSmall),
         content: Text(
           'Kamu perlu masuk kembali untuk mengakses beranda siswa.',

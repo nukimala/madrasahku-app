@@ -178,6 +178,7 @@ class _Selector<T> extends StatelessWidget {
     child: DropdownButtonHideUnderline(
       child: DropdownButton<T>(
         value: value,
+        dropdownColor: Colors.white,
         isExpanded: true,
         onChanged: onChanged,
         items: items

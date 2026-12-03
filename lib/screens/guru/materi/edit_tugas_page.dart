@@ -266,6 +266,7 @@ class _EditTugasPageState extends State<EditTugasPage> {
                         child: DropdownButtonHideUnderline(
                           child: DropdownButton<String>(
                             value: _jenis,
+                            dropdownColor: Colors.white,
                             isExpanded: true,
                             icon: const Icon(
                               Icons.keyboard_arrow_down,
