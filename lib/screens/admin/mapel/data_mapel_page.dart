@@ -24,6 +24,7 @@ class _DataMapelPageState extends State<DataMapelPage> {
   @override
   void initState() {
     super.initState();
+    // Ambil data mata pelajaran dari server saat halaman pertama kali dibuka.
     _fetchMapel();
   }
 
@@ -33,6 +34,7 @@ class _DataMapelPageState extends State<DataMapelPage> {
     super.dispose();
   }
 
+  /// Mengambil daftar mata pelajaran dari API melalui MasterDataService.
   Future<void> _fetchMapel() async {
     setState(() {
       _isLoading = true;
@@ -54,6 +56,7 @@ class _DataMapelPageState extends State<DataMapelPage> {
     }
   }
 
+  /// Menyaring daftar mapel berdasarkan kata kunci pada nama, kode, atau kelompok.
   List<MapelItem> get _filtered => _mapelList.where((mapel) {
     final keyword = _keyword.trim().toLowerCase();
     return mapel.nama.toLowerCase().contains(keyword) ||
@@ -61,6 +64,7 @@ class _DataMapelPageState extends State<DataMapelPage> {
         mapel.kelompok.toLowerCase().contains(keyword);
   }).toList();
 
+  /// Membuka form tambah/ubah mapel, lalu mengirim hasilnya ke API (create/update).
   Future<void> _openForm({MapelItem? mapel}) async {
     final result = await Navigator.push<MapelItem>(
       context,
@@ -138,6 +142,7 @@ class _DataMapelPageState extends State<DataMapelPage> {
     }
   }
 
+  /// Mengubah status aktif/nonaktif mata pelajaran dan menyimpannya ke server.
   Future<void> _toggleStatus(MapelItem mapel) async {
     if (mapel.id == null) return;
     final updated = mapel.copyWith(aktif: !mapel.aktif);

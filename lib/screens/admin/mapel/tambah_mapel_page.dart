@@ -25,6 +25,7 @@ class _TambahMapelPageState extends State<TambahMapelPage> {
   @override
   void initState() {
     super.initState();
+    // Jika widget.mapel ada isinya berarti mode edit; jika null berarti mode tambah baru.
     final mapel = widget.mapel;
     _namaController = TextEditingController(text: mapel?.nama);
     _kodeController = TextEditingController(text: mapel?.kode);
@@ -40,6 +41,7 @@ class _TambahMapelPageState extends State<TambahMapelPage> {
     super.dispose();
   }
 
+  /// Memvalidasi input form lalu mengembalikan objek MapelItem ke halaman DataMapelPage.
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
     final previous = widget.mapel;

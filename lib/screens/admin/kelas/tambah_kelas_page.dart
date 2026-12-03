@@ -92,6 +92,7 @@ class _TambahKelasPageState extends State<TambahKelasPage> {
     super.dispose();
   }
 
+  /// Memvalidasi form lalu mengembalikan objek KelasItem ke halaman DataKelasPage.
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
     final previous = widget.kelas;

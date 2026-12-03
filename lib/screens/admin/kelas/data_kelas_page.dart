@@ -25,6 +25,7 @@ class _DataKelasPageState extends State<DataKelasPage> {
   @override
   void initState() {
     super.initState();
+    // Ambil data kelas dari server saat halaman pertama kali dibuka.
     _fetchKelas();
   }
 
@@ -34,6 +35,7 @@ class _DataKelasPageState extends State<DataKelasPage> {
     super.dispose();
   }
 
+  /// Mengambil daftar seluruh kelas dari API melalui MasterDataService.
   Future<void> _fetchKelas() async {
     setState(() {
       _isLoading = true;
@@ -55,6 +57,7 @@ class _DataKelasPageState extends State<DataKelasPage> {
     }
   }
 
+  /// Menyaring daftar kelas berdasarkan kata kunci pencarian dan filter tingkat (7/8/9/Semua).
   List<KelasItem> get _filtered => _kelasList
       .where(
         (kelas) =>
@@ -64,6 +67,7 @@ class _DataKelasPageState extends State<DataKelasPage> {
       )
       .toList();
 
+  /// Membuka halaman form tambah/ubah kelas, lalu mengirim hasilnya ke API (create/update).
   Future<void> _openForm({KelasItem? kelas}) async {
     final result = await Navigator.push<KelasItem>(
       context,
@@ -97,6 +101,7 @@ class _DataKelasPageState extends State<DataKelasPage> {
     }
   }
 
+  /// Menampilkan dialog konfirmasi sebelum menghapus kelas dari server.
   Future<void> _confirmDelete(KelasItem kelas) async {
     final hapus = await showDialog<bool>(
       context: context,
