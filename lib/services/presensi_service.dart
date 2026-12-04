@@ -13,11 +13,13 @@ class PresensiService {
   /// Isi QR yang dicetak di ruang guru (sesuai database / blueprint)
   static const String kodeQr = 'MTS-ALHUDA-ABSENSI-2026-SECURE';
 
-  /// Koordinat sekolah MTs Al-Huda Gondang (Nganjuk)
+  /// Nilai bawaan bila pengaturan lokasi dari web admin belum tersedia.
+  /// Nilai ini hanya dipakai sebagai cadangan; titik aktif selalu diambil
+  /// dari pengaturan presensi di panel admin.
   static const double latSekolah = -7.606797;
   static const double lngSekolah = 111.902016;
 
-  /// Radius toleransi maksimal sesuai konfigurasi lokasi sekolah di database.
+  /// Radius toleransi bawaan (meter) bila belum diatur di web admin.
   static const double radiusMeter = 20;
 
   /// Akurasi GPS terburuk yang masih diterima
@@ -32,6 +34,115 @@ class PresensiService {
 
   // ===== DATA CACHE HARIAN =====
   final Map<String, PresensiHarian> _data = {};
+
+  // ===== PENGATURAN LOKASI DARI WEB ADMIN =====
+  double _latSekolah = latSekolah;
+  double _lngSekolah = lngSekolah;
+  double _radiusMeter = radiusMeter;
+  bool _mobilePresensiAktif = true;
+  DateTime? _lokasiDisinkronPada;
+  bool _lokasiSedangDimuat = false;
+
+  /// Titik koordinat madrasah yang sedang dipakai (hasil sinkronisasi web).
+  double get latitudeSekolah => _latSekolah;
+  double get longitudeSekolah => _lngSekolah;
+
+  /// Radius geofence aktif dalam meter.
+  double get radiusSekolah => _radiusMeter;
+
+  /// Apakah admin masih mengizinkan presensi lewat aplikasi mobile.
+  bool get mobilePresensiAktif => _mobilePresensiAktif;
+
+  /// Waktu terakhir pengaturan lokasi berhasil disinkronkan dari server.
+  DateTime? get lokasiTerakhirDisinkron => _lokasiDisinkronPada;
+
+  /// Ambil titik koordinat & radius terbaru dari pengaturan presensi web admin.
+  ///
+  /// Server mengirimkan nilai tersebut pada `rules` di `/attendance/today`.
+  /// Apabila `location_configured` bernilai false, koordinat bawaan aplikasi
+  /// tetap dipakai agar perubahan pengaturan tidak memutus presensi lama.
+  Future<bool> sinkronkanPengaturanLokasi({bool paksa = false}) async {
+    if (!paksa &&
+        _lokasiDisinkronPada != null &&
+        DateTime.now().difference(_lokasiDisinkronPada!) <
+            const Duration(minutes: 5)) {
+      return true;
+    }
+    if (ApiClient.instance.accessToken == null) {
+      return _lokasiDisinkronPada != null;
+    }
+    if (_lokasiSedangDimuat) {
+      return _lokasiDisinkronPada != null;
+    }
+
+    _lokasiSedangDimuat = true;
+    try {
+      final res = await ApiClient.instance
+          .get('/attendance/today')
+          .timeout(
+            const Duration(seconds: 8),
+            onTimeout: () => const ApiResponseData(
+              success: false,
+              errorMessage: 'Sinkronisasi lokasi melewati batas waktu.',
+              statusCode: 0,
+            ),
+          );
+      if (res.success && res.data != null) {
+        _terapkanPengaturanLokasi(res.data);
+      }
+    } catch (_) {
+      // Abaikan: tetap gunakan pengaturan terakhir yang sudah tersimpan.
+    } finally {
+      _lokasiSedangDimuat = false;
+    }
+
+    return _lokasiDisinkronPada != null;
+  }
+
+  /// Terapkan `rules` dari respons `/attendance/today` ke konfigurasi lokal.
+  void _terapkanPengaturanLokasi(dynamic data) {
+    if (data is! Map) return;
+
+    final rules = data['rules'];
+    if (rules is! Map) return;
+
+    final mobile = rules['mobile_enabled'];
+    if (mobile is bool) {
+      _mobilePresensiAktif = mobile;
+    } else if (mobile is num) {
+      _mobilePresensiAktif = mobile != 0;
+    } else if (mobile is String) {
+      _mobilePresensiAktif = mobile != '0';
+    }
+
+    // Kompatibel dengan server lama yang belum mengirim location_configured.
+    final configured = rules['location_configured'];
+    final bolehPakaiLokasiServer = configured == null || configured == true;
+
+    if (bolehPakaiLokasiServer) {
+      final lat = _angka(rules['school_latitude']);
+      final lng = _angka(rules['school_longitude']);
+      final radius = _angka(rules['radius_meters']);
+
+      if (lat != null && lat >= -90 && lat <= 90) {
+        _latSekolah = lat;
+      }
+      if (lng != null && lng >= -180 && lng <= 180) {
+        _lngSekolah = lng;
+      }
+      if (radius != null && radius > 0 && radius <= 5000) {
+        _radiusMeter = radius;
+      }
+    }
+
+    _lokasiDisinkronPada = DateTime.now();
+  }
+
+  double? _angka(dynamic value) {
+    if (value is num) return value.toDouble();
+    if (value is String) return double.tryParse(value);
+    return null;
+  }
 
   String _key(String guru, DateTime t) => '$guru|${t.year}-${t.month}-${t.day}';
 
@@ -95,6 +206,15 @@ class PresensiService {
   }
 
   Future<HasilLokasi> cekLokasi() async {
+    // Pastikan titik & radius mengikuti pengaturan terbaru dari web admin.
+    await sinkronkanPengaturanLokasi();
+
+    if (!_mobilePresensiAktif) {
+      return HasilLokasi.gagal(
+        'Presensi melalui aplikasi sedang dinonaktifkan oleh admin madrasah.',
+      );
+    }
+
     try {
       return await _cekLokasi().timeout(
         const Duration(seconds: 12),
@@ -143,13 +263,13 @@ class PresensiService {
     final jarak = Geolocator.distanceBetween(
       pos.latitude,
       pos.longitude,
-      latSekolah,
-      lngSekolah,
+      _latSekolah,
+      _lngSekolah,
     );
 
-    if (jarak > radiusMeter) {
+    if (jarak > _radiusMeter) {
       return HasilLokasi.gagal(
-        'Anda ${jarak.round()} m dari sekolah (maks ${radiusMeter.round()} m).',
+        'Anda ${jarak.round()} m dari sekolah (maks ${_radiusMeter.round()} m).',
         jarakMeter: jarak,
       );
     }
@@ -212,9 +332,9 @@ class PresensiService {
         endpoint,
         body: {
           'qr_token': qrToken.trim(),
-          'latitude': lokasi.latitude ?? latSekolah,
-          'longitude': lokasi.longitude ?? lngSekolah,
-          'notes': 'Presensi via Aplikasi Madrasahku Mobile',
+          'latitude': lokasi.latitude ?? _latSekolah,
+          'longitude': lokasi.longitude ?? _lngSekolah,
+          'note': 'Presensi via Aplikasi Madrasahku Mobile',
         },
       );
 
@@ -234,8 +354,8 @@ class PresensiService {
       p.logs.add(
         ScanLog(
           waktu: now,
-          latitude: lokasi.latitude ?? latSekolah,
-          longitude: lokasi.longitude ?? lngSekolah,
+          latitude: lokasi.latitude ?? _latSekolah,
+          longitude: lokasi.longitude ?? _lngSekolah,
           jarakMeter: lokasi.jarakMeter ?? 0,
         ),
       );
@@ -267,6 +387,10 @@ class PresensiService {
       final res = await ApiClient.instance.get('/attendance/today');
       if (res.success && res.data is Map<String, dynamic>) {
         final d = res.data as Map<String, dynamic>;
+
+        // Simpan titik koordinat & radius terbaru dari pengaturan web admin.
+        _terapkanPengaturanLokasi(d);
+
         final att = d['daily_attendance'] ?? d['today_attendance'];
         final guru = AuthService.instance.currentTeacherName ?? 'Guru';
         final now = DateTime.now();
@@ -285,8 +409,8 @@ class PresensiService {
             p.logs.add(
               ScanLog(
                 waktu: jamIn,
-                latitude: latSekolah,
-                longitude: lngSekolah,
+                latitude: _latSekolah,
+                longitude: _lngSekolah,
                 jarakMeter: 0,
               ),
             );
@@ -298,8 +422,8 @@ class PresensiService {
             p.logs.add(
               ScanLog(
                 waktu: jamOut,
-                latitude: latSekolah,
-                longitude: lngSekolah,
+                latitude: _latSekolah,
+                longitude: _lngSekolah,
                 jarakMeter: 0,
               ),
             );

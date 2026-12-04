@@ -199,129 +199,94 @@ class _PresensiKonfirmasiPageState extends State<PresensiKonfirmasiPage> {
     );
   }
 
-  
-Widget _kartuLokasi(HasilLokasi lokasi) {
-  final sekolah = LatLng(
-    PresensiService.latSekolah,
-    PresensiService.lngSekolah,
-  );
+  Widget _kartuLokasi(HasilLokasi lokasi) {
+    final service = PresensiService.instance;
+    final sekolah = LatLng(service.latitudeSekolah, service.longitudeSekolah);
 
-  final posisi =
-      lokasi.latitude != null && lokasi.longitude != null
-          ? LatLng(lokasi.latitude!, lokasi.longitude!)
-          : null;
+    final posisi = lokasi.latitude != null && lokasi.longitude != null
+        ? LatLng(lokasi.latitude!, lokasi.longitude!)
+        : null;
 
-  final warna = lokasi.valid ? _green : Colors.red;
+    final warna = lokasi.valid ? _green : Colors.red;
 
-  return Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: warna.withOpacity(0.08),
-      borderRadius: BorderRadius.circular(10),
-    ),
-    child: Column(
-      children: [
-        Row(
-          children: [
-            Icon(
-              lokasi.valid
-                  ? Icons.location_on
-                  : Icons.location_off,
-              size: 24,
-              color: warna,
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                lokasi.jarakMeter != null
-                    ? 'Anda berada ${lokasi.jarakMeter!.round()} m dari titik sekolah'
-                    : 'Lokasi tidak terbaca',
-                style: AppTextStyle.bodyMedium.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: warna,
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: warna.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Icon(
+                lokasi.valid ? Icons.location_on : Icons.location_off,
+                size: 24,
+                color: warna,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  lokasi.jarakMeter != null
+                      ? 'Anda berada ${lokasi.jarakMeter!.round()} m dari titik sekolah'
+                      : 'Lokasi tidak terbaca',
+                  style: AppTextStyle.bodyMedium.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: warna,
+                  ),
                 ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
 
-        const SizedBox(height: 10),
+          const SizedBox(height: 10),
 
-        ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: SizedBox(
-            height: 170,
-            child: FlutterMap(
-              options: MapOptions(
-                initialCenter: posisi ?? sekolah,
-                initialZoom: 18,
-                minZoom: 5,
-                maxZoom: 19,
-              ),
-              children: [
-                // Peta OpenStreetMap
-                TileLayer(
-                  urlTemplate:
-                      'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                  userAgentPackageName:
-                      'com.example.aplikasimadrasahku',
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: SizedBox(
+              height: 170,
+              child: FlutterMap(
+                options: MapOptions(
+                  initialCenter: posisi ?? sekolah,
+                  initialZoom: 18,
+                  minZoom: 5,
+                  maxZoom: 19,
                 ),
+                children: [
+                  // Peta OpenStreetMap
+                  TileLayer(
+                    urlTemplate:
+                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    userAgentPackageName: 'com.example.aplikasimadrasahku',
+                  ),
 
-                // Radius lokasi sekolah
-                CircleLayer(
-                  circles: [
-                    CircleMarker(
-                      point: sekolah,
-                      radius: PresensiService.radiusMeter,
-                      useRadiusInMeter: true,
-                      color: _green.withOpacity(0.12),
-                      borderColor: _green,
-                      borderStrokeWidth: 1,
-                    ),
-                  ],
-                ),
-
-                // Marker lokasi sekolah dan guru
-                MarkerLayer(
-                  markers: [
-                    Marker(
-                      point: sekolah,
-                      width: 75,
-                      height: 65,
-                      child: const Column(
-                        children: [
-                          Icon(
-                            Icons.school,
-                            color: Colors.green,
-                            size: 32,
-                          ),
-                          Text(
-                            'Sekolah',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.black,
-                            ),
-                          ),
-                        ],
+                  // Radius lokasi sekolah
+                  CircleLayer(
+                    circles: [
+                      CircleMarker(
+                        point: sekolah,
+                        radius: service.radiusSekolah,
+                        useRadiusInMeter: true,
+                        color: _green.withOpacity(0.12),
+                        borderColor: _green,
+                        borderStrokeWidth: 1,
                       ),
-                    ),
+                    ],
+                  ),
 
-                    if (posisi != null)
+                  // Marker lokasi sekolah dan guru
+                  MarkerLayer(
+                    markers: [
                       Marker(
-                        point: posisi,
+                        point: sekolah,
                         width: 75,
                         height: 65,
                         child: const Column(
                           children: [
-                            Icon(
-                              Icons.location_on,
-                              color: Colors.red,
-                              size: 36,
-                            ),
+                            Icon(Icons.school, color: Colors.green, size: 32),
                             Text(
-                              'Posisi Anda',
+                              'Sekolah',
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.bold,
@@ -331,36 +296,57 @@ Widget _kartuLokasi(HasilLokasi lokasi) {
                           ],
                         ),
                       ),
-                  ],
-                ),
 
-                // Atribusi OpenStreetMap
-                const RichAttributionWidget(
-                  attributions: [
-                    TextSourceAttribution(
-                      '© OpenStreetMap contributors',
-                    ),
-                  ],
-                ),
-              ],
+                      if (posisi != null)
+                        Marker(
+                          point: posisi,
+                          width: 75,
+                          height: 65,
+                          child: const Column(
+                            children: [
+                              Icon(
+                                Icons.location_on,
+                                color: Colors.red,
+                                size: 36,
+                              ),
+                              Text(
+                                'Posisi Anda',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+
+                  // Atribusi OpenStreetMap
+                  const RichAttributionWidget(
+                    attributions: [
+                      TextSourceAttribution('© OpenStreetMap contributors'),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
 
-        const SizedBox(height: 8),
+          const SizedBox(height: 8),
 
-        Text(
-          lokasi.pesan,
-          textAlign: TextAlign.center,
-          style: AppTextStyle.bodySmall.copyWith(
-            color: AppColors.textSecondary,
+          Text(
+            lokasi.pesan,
+            textAlign: TextAlign.center,
+            style: AppTextStyle.bodySmall.copyWith(
+              color: AppColors.textSecondary,
+            ),
           ),
-        ),
-      ],
-    ),
-  );
-}
-
+        ],
+      ),
+    );
+  }
 
   Widget _barisCek(_ItemCek item) {
     final (IconData ikon, Color warna) = switch (item.status) {
