@@ -144,6 +144,16 @@ class PresensiService {
     return null;
   }
 
+  /// Ubah timestamp dari server menjadi waktu lokal perangkat.
+  ///
+  /// Server menyimpan waktu dalam UTC (mis. `2026-12-04T00:30:00Z`) sehingga
+  /// jika ditampilkan apa adanya jamnya akan mundur 7 jam dari WIB. Semua
+  /// timestamp presensi dari API harus dinormalisasi ke waktu lokal dulu.
+  DateTime? _waktuLokal(dynamic value) {
+    if (value == null) return null;
+    return DateTime.tryParse(value.toString())?.toLocal();
+  }
+
   String _key(String guru, DateTime t) => '$guru|${t.year}-${t.month}-${t.day}';
 
   PresensiHarian? hariIni(String guru) => _data[_key(guru, DateTime.now())];
@@ -403,9 +413,8 @@ class PresensiService {
 
           final p = PresensiHarian(guru: guru, tanggal: now, status: status);
 
-          if (att['check_in_at'] != null) {
-            final jamIn =
-                DateTime.tryParse(att['check_in_at'].toString()) ?? now;
+          final jamIn = _waktuLokal(att['check_in_at']);
+          if (jamIn != null) {
             p.logs.add(
               ScanLog(
                 waktu: jamIn,
@@ -416,9 +425,8 @@ class PresensiService {
             );
           }
 
-          if (att['check_out_at'] != null) {
-            final jamOut =
-                DateTime.tryParse(att['check_out_at'].toString()) ?? now;
+          final jamOut = _waktuLokal(att['check_out_at']);
+          if (jamOut != null) {
             p.logs.add(
               ScanLog(
                 waktu: jamOut,

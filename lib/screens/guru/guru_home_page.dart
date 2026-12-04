@@ -98,8 +98,11 @@ class _GuruHomePageState extends State<GuruHomePage> {
   String _jam(DateTime? waktu) {
     if (waktu == null) return '--.--';
 
-    return '${waktu.hour.toString().padLeft(2, '0')}.'
-        '${waktu.minute.toString().padLeft(2, '0')}';
+    // Timestamp dari server bisa dalam UTC; tampilkan sesuai waktu lokal (WIB)
+    // agar jam presensi sama dengan jam asli di perangkat.
+    final lokal = waktu.toLocal();
+    return '${lokal.hour.toString().padLeft(2, '0')}.'
+        '${lokal.minute.toString().padLeft(2, '0')}';
   }
 
   // Mengambil status presensi guru hari ini.
