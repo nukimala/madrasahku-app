@@ -1,6 +1,6 @@
 class AppConstants {
   // URL Server Online (Production)
-  static const String liveUrl = 'https://mts-alhuda.shulkhimaulana.my.id/api/v1';
+  static const String liveUrl = 'https://mts-alhuda-gondang.nukimala.my.id/api/v1';
 
   // URL Server Lokal (Laragon / LAN)
   // Ganti IP dengan IP komputer jika diuji via HP di WiFi yang sama
