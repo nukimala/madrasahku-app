@@ -68,6 +68,10 @@ class _PresensiKonfirmasiPageState extends State<PresensiKonfirmasiPage> {
     final statusNonHadir = status.nonHadir;
     final sisaJeda = service.sisaJeda(_guru);
     final lengkap = service.sudahLengkap(_guru);
+    final jendelaTerbuka = service.jendelaTerbuka(jenis);
+    final alasanJendela = jendelaTerbuka
+        ? null
+        : service.pesanJendelaBelumDibuka(jenis);
 
     final cek = <_ItemCek>[
       _ItemCek(
@@ -97,6 +101,7 @@ class _PresensiKonfirmasiPageState extends State<PresensiKonfirmasiPage> {
         lokasi.valid &&
         !lengkap &&
         sisaJeda == null &&
+        jendelaTerbuka &&
         !_menyimpan &&
         !statusNonHadir;
     final labelTombol = statusNonHadir
@@ -144,6 +149,39 @@ class _PresensiKonfirmasiPageState extends State<PresensiKonfirmasiPage> {
               ),
               const SizedBox(height: 10),
               _kartu(child: Column(children: cek.map(_barisCek).toList())),
+              const SizedBox(height: 12),
+              _kartu(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Aturan Waktu dari Madrasah',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    _barisAturan(
+                      Icons.login,
+                      'Check-in mulai',
+                      service.jamMasuk,
+                    ),
+                    const SizedBox(height: 6),
+                    _barisAturan(
+                      Icons.schedule,
+                      'Batas terlambat',
+                      service.jamBatasMasuk,
+                    ),
+                    const SizedBox(height: 6),
+                    _barisAturan(
+                      Icons.logout,
+                      'Check-out mulai',
+                      service.jamPulang,
+                    ),
+                  ],
+                ),
+              ),
               if (statusNonHadir) ...[
                 const SizedBox(height: 12),
                 Container(
@@ -217,14 +255,18 @@ class _PresensiKonfirmasiPageState extends State<PresensiKonfirmasiPage> {
                   ),
                 ),
               ],
-              if (!lokasi.valid || sisaJeda != null || lengkap) ...[
+              if (!lokasi.valid ||
+                  sisaJeda != null ||
+                  lengkap ||
+                  alasanJendela != null) ...[
                 const SizedBox(height: 12),
                 Text(
                   lengkap
                       ? 'Presensi hari ini sudah lengkap (datang dan pulang).'
-                      : !lokasi.valid
-                      ? lokasi.pesan
-                      : 'Tunggu ${service.formatSisa(sisaJeda!)} sebelum presensi pulang.',
+                      : (alasanJendela ??
+                            (!lokasi.valid
+                                ? lokasi.pesan
+                                : 'Tunggu ${service.formatSisa(sisaJeda!)} sebelum presensi pulang.')),
                   style: const TextStyle(color: Colors.red, fontSize: 12),
                 ),
               ],
@@ -264,6 +306,20 @@ class _PresensiKonfirmasiPageState extends State<PresensiKonfirmasiPage> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _barisAturan(IconData ikon, String label, String nilai) {
+    return Row(
+      children: [
+        Icon(ikon, size: 16, color: _green),
+        const SizedBox(width: 8),
+        Expanded(child: Text(label, style: const TextStyle(fontSize: 12))),
+        Text(
+          nilai,
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+        ),
+      ],
     );
   }
 

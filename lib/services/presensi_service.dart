@@ -25,15 +25,12 @@ class PresensiService {
   /// Akurasi GPS terburuk yang masih diterima
   static const double akurasiMaksMeter = 50;
 
-  /// Batas jam masuk 07.00 WIB (dalam menit: 7 * 60 = 420)
-  static const int batasMasukMenit = 7 * 60;
-
-  /// Batas jam masuk dalam format tampilan, contoh: "07.00".
-  String get jamBatasMasuk {
-    final jam = (batasMasukMenit ~/ 60).toString().padLeft(2, '0');
-    final menit = (batasMasukMenit % 60).toString().padLeft(2, '0');
-    return '$jam.$menit';
-  }
+  /// Nilai cadangan waktu bila aturan belum sempat diambil dari server.
+  /// Nilai aktif selalu berasal dari pengaturan presensi web admin.
+  static const int jamMasukFallback = 6 * 60 + 30;
+  static const int batasMasukMenitFallback = 7 * 60;
+  static const int jamPulangFallback = 14 * 60;
+  static const int toleransiMenitFallback = 15;
 
   /// Jeda minimal antara presensi datang dan presensi pulang (5 menit)
   static const Duration jedaMinimal = Duration(minutes: 5);
@@ -47,6 +44,10 @@ class PresensiService {
   double _lngSekolah = lngSekolah;
   double _radiusMeter = radiusMeter;
   bool _mobilePresensiAktif = true;
+  int _menitMasuk = jamMasukFallback;
+  int _menitBatasTerlambat = batasMasukMenitFallback;
+  int _menitPulang = jamPulangFallback;
+  int _toleransiMenit = toleransiMenitFallback;
   DateTime? _lokasiDisinkronPada;
   bool _lokasiSedangDimuat = false;
 
@@ -60,15 +61,37 @@ class PresensiService {
   /// Apakah admin masih mengizinkan presensi lewat aplikasi mobile.
   bool get mobilePresensiAktif => _mobilePresensiAktif;
 
-  /// Waktu terakhir pengaturan lokasi berhasil disinkronkan dari server.
+  /// Jam mulai check-in dari web admin, contoh: "06.30".
+  String get jamMasuk => _formatJam(_menitMasuk);
+
+  /// Batas check-in sebelum dinyatakan terlambat, contoh: "06.45".
+  String get jamBatasMasuk => _formatJam(_menitBatasTerlambat);
+
+  /// Jam mulai check-out dari web admin, contoh: "14.00".
+  String get jamPulang => _formatJam(_menitPulang);
+
+  /// Toleransi keterlambatan dari web admin dalam menit.
+  int get toleransiMenit => _toleransiMenit;
+
+  /// Batas keterlambatan dalam menit sejak tengah malam.
+  int get batasMasukMenit => _menitBatasTerlambat;
+
+  /// Waktu terakhir pengaturan presensi berhasil disinkronkan dari server.
   DateTime? get lokasiTerakhirDisinkron => _lokasiDisinkronPada;
 
-  /// Ambil titik koordinat & radius terbaru dari pengaturan presensi web admin.
+  String _formatJam(int menit) {
+    final aman = menit < 0 ? 0 : (menit > 1439 ? 1439 : menit);
+    final jam = (aman ~/ 60).toString().padLeft(2, '0');
+    final mnt = (aman % 60).toString().padLeft(2, '0');
+    return '$jam.$mnt';
+  }
+
+  /// Ambil seluruh aturan presensi terbaru dari pengaturan web admin.
   ///
-  /// Server mengirimkan nilai tersebut pada `rules` di `/attendance/today`.
-  /// Apabila `location_configured` bernilai false, koordinat bawaan aplikasi
-  /// tetap dipakai agar perubahan pengaturan tidak memutus presensi lama.
-  Future<bool> sinkronkanPengaturanLokasi({bool paksa = false}) async {
+  /// Server mengirimkan jam masuk, batas terlambat, jam pulang, toleransi,
+  /// koordinat, radius, dan status mobile pada `rules` di `/attendance/today`.
+  /// Bila server lama belum mengirim salah satu nilai, nilai cadangan dipakai.
+  Future<bool> sinkronkanPengaturanPresensi({bool paksa = false}) async {
     if (!paksa &&
         _lokasiDisinkronPada != null &&
         DateTime.now().difference(_lokasiDisinkronPada!) <
@@ -90,12 +113,12 @@ class PresensiService {
             const Duration(seconds: 8),
             onTimeout: () => const ApiResponseData(
               success: false,
-              errorMessage: 'Sinkronisasi lokasi melewati batas waktu.',
+              errorMessage: 'Sinkronisasi pengaturan melewati batas waktu.',
               statusCode: 0,
             ),
           );
       if (res.success && res.data != null) {
-        _terapkanPengaturanLokasi(res.data);
+        _terapkanPengaturanPresensi(res.data);
       }
     } catch (_) {
       // Abaikan: tetap gunakan pengaturan terakhir yang sudah tersimpan.
@@ -106,12 +129,32 @@ class PresensiService {
     return _lokasiDisinkronPada != null;
   }
 
-  /// Terapkan `rules` dari respons `/attendance/today` ke konfigurasi lokal.
-  void _terapkanPengaturanLokasi(dynamic data) {
+  /// Terapkan seluruh `rules` dari respons `/attendance/today` ke lokal.
+  void _terapkanPengaturanPresensi(dynamic data) {
     if (data is! Map) return;
 
     final rules = data['rules'];
     if (rules is! Map) return;
+
+    // --- Aturan waktu ---
+    final masuk = _menitDariJam(rules['check_in_time']);
+    if (masuk != null) _menitMasuk = masuk;
+
+    final toleransi = _bilanganBulat(rules['tolerance_minutes']);
+    if (toleransi != null && toleransi >= 0 && toleransi <= 24 * 60) {
+      _toleransiMenit = toleransi;
+    }
+
+    final batas = _menitDariJam(rules['late_limit_time']);
+    if (batas != null) {
+      _menitBatasTerlambat = batas;
+    } else if (masuk != null) {
+      // Server lama hanya mengirim jam mulai + toleransi.
+      _menitBatasTerlambat = masuk + _toleransiMenit;
+    }
+
+    final pulang = _menitDariJam(rules['check_out_time']);
+    if (pulang != null) _menitPulang = pulang;
 
     final mobile = rules['mobile_enabled'];
     if (mobile is bool) {
@@ -143,6 +186,24 @@ class PresensiService {
     }
 
     _lokasiDisinkronPada = DateTime.now();
+  }
+
+  /// Ubah "06:30" atau "06:30:00" menjadi jumlah menit sejak tengah malam.
+  int? _menitDariJam(dynamic value) {
+    if (value == null) return null;
+    final bagian = value.toString().trim().split(':');
+    if (bagian.length < 2) return null;
+    final jam = int.tryParse(bagian[0]);
+    final menit = int.tryParse(bagian[1]);
+    if (jam == null || menit == null) return null;
+    if (jam < 0 || jam > 23 || menit < 0 || menit > 59) return null;
+    return jam * 60 + menit;
+  }
+
+  int? _bilanganBulat(dynamic value) {
+    if (value is num) return value.round();
+    if (value is String) return int.tryParse(value.trim());
+    return null;
   }
 
   double? _angka(dynamic value) {
@@ -199,10 +260,26 @@ class PresensiService {
     return '$menit menit $detik detik';
   }
 
-  /// Apakah [waktu] sudah melewati batas jam masuk (07.00 WIB).
+  /// Apakah [waktu] sudah melewati batas jam masuk dari web admin.
   bool terlambatPada(DateTime waktu) {
     final lokal = waktu.toLocal();
     return lokal.hour * 60 + lokal.minute > batasMasukMenit;
+  }
+
+  /// Apakah jendela waktu untuk [jenis] sudah dibuka sesuai pengaturan web.
+  bool jendelaTerbuka(JenisScan jenis, {DateTime? waktu}) {
+    final t = (waktu ?? DateTime.now()).toLocal();
+    final menit = t.hour * 60 + t.minute;
+    return jenis == JenisScan.datang
+        ? menit >= _menitMasuk
+        : menit >= _menitPulang;
+  }
+
+  /// Pesan ketika jendela presensi belum dibuka.
+  String pesanJendelaBelumDibuka(JenisScan jenis) {
+    return jenis == JenisScan.datang
+        ? 'Presensi datang baru dibuka pukul ${_formatJam(_menitMasuk)} WIB.'
+        : 'Presensi pulang baru dibuka pukul ${_formatJam(_menitPulang)} WIB.';
   }
 
   /// Status kehadiran hari ini berdasarkan jam presensi datang.
@@ -266,7 +343,7 @@ class PresensiService {
 
   Future<HasilLokasi> cekLokasi() async {
     // Pastikan titik & radius mengikuti pengaturan terbaru dari web admin.
-    await sinkronkanPengaturanLokasi();
+    await sinkronkanPengaturanPresensi();
 
     if (!_mobilePresensiAktif) {
       return HasilLokasi.gagal(
@@ -368,7 +445,8 @@ class PresensiService {
     if (statusHariIni != null && statusHariIni.nonHadir) {
       return HasilSimpan(
         berhasil: false,
-        pesan: 'Status presensi hari ini tercatat ${statusHariIni.label}. '
+        pesan:
+            'Status presensi hari ini tercatat ${statusHariIni.label}. '
             'Presensi tidak perlu dilakukan.',
       );
     }
@@ -387,6 +465,13 @@ class PresensiService {
     }
 
     final jenis = jenisScanBerikutnya(guru);
+    if (!jendelaTerbuka(jenis)) {
+      return HasilSimpan(
+        berhasil: false,
+        pesan: pesanJendelaBelumDibuka(jenis),
+      );
+    }
+
     final status = statusJikaScanSekarang(guru);
     final now = DateTime.now();
 
@@ -456,7 +541,7 @@ class PresensiService {
         final d = res.data as Map<String, dynamic>;
 
         // Simpan titik koordinat & radius terbaru dari pengaturan web admin.
-        _terapkanPengaturanLokasi(d);
+        _terapkanPengaturanPresensi(d);
 
         final att = d['daily_attendance'] ?? d['today_attendance'];
         final guru = AuthService.instance.currentTeacherName ?? 'Guru';
