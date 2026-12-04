@@ -30,6 +30,10 @@ ios/Flutter/flutter_export_environment.sh
 android/local.properties
 android/**/buildOutputCleanup.lock
 
+# IDE / Android Studio generated files
+.idea/
+*.iml
+
 # VS Code local settings
 .vscode/
 
