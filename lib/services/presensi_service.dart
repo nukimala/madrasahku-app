@@ -28,6 +28,13 @@ class PresensiService {
   /// Batas jam masuk 07.00 WIB (dalam menit: 7 * 60 = 420)
   static const int batasMasukMenit = 7 * 60;
 
+  /// Batas jam masuk dalam format tampilan, contoh: "07.00".
+  String get jamBatasMasuk {
+    final jam = (batasMasukMenit ~/ 60).toString().padLeft(2, '0');
+    final menit = (batasMasukMenit % 60).toString().padLeft(2, '0');
+    return '$jam.$menit';
+  }
+
   /// Jeda minimal antara presensi datang dan presensi pulang (5 menit)
   static const Duration jedaMinimal = Duration(minutes: 5);
   static const bool _abaikanBatasHarian = kDebugMode;
@@ -192,15 +199,57 @@ class PresensiService {
     return '$menit menit $detik detik';
   }
 
+  /// Apakah [waktu] sudah melewati batas jam masuk (07.00 WIB).
+  bool terlambatPada(DateTime waktu) {
+    final lokal = waktu.toLocal();
+    return lokal.hour * 60 + lokal.minute > batasMasukMenit;
+  }
+
+  /// Status kehadiran hari ini berdasarkan jam presensi datang.
+  /// Mengembalikan `null` jika belum ada status/presensi hari ini.
+  StatusPresensi? statusKehadiran(String guru) {
+    final p = hariIni(guru);
+    if (p == null) return null;
+
+    // Status non-hadir (izin, sakit, dinas, alpa) dari server/admin
+    // diprioritaskan walau ada log presensi.
+    if (p.status.nonHadir) return p.status;
+
+    if (p.logs.isNotEmpty) {
+      return terlambatPada(p.logs.first.waktu)
+          ? StatusPresensi.terlambat
+          : StatusPresensi.tepatWaktu;
+    }
+
+    return p.status == StatusPresensi.belumPresensi ? null : p.status;
+  }
+
+  /// Petakan status dari server ke status yang dipakai aplikasi.
+  StatusPresensi _statusDariServer(String statusStr, DateTime? jamIn) {
+    if (statusStr.contains('izin')) return StatusPresensi.izin;
+    if (statusStr.contains('sakit')) return StatusPresensi.sakit;
+    if (statusStr.contains('dinas')) return StatusPresensi.dinasLuar;
+    if (statusStr.contains('alpa')) return StatusPresensi.alpa;
+
+    if (jamIn != null) {
+      return terlambatPada(jamIn)
+          ? StatusPresensi.terlambat
+          : StatusPresensi.tepatWaktu;
+    }
+    if (statusStr.contains('terlambat')) return StatusPresensi.terlambat;
+    if (statusStr.contains('tepat') || statusStr.contains('hadir')) {
+      return StatusPresensi.tepatWaktu;
+    }
+    return StatusPresensi.belumPresensi;
+  }
+
   /// Status jika guru scan sekarang (dipakai untuk tampilan konfirmasi).
   StatusPresensi statusJikaScanSekarang(String guru) {
-    final p = hariIni(guru);
-    if (p != null && p.logs.isNotEmpty) return p.status;
-    final now = DateTime.now();
-    final menit = now.hour * 60 + now.minute;
-    return menit <= batasMasukMenit
-        ? StatusPresensi.tepatWaktu
-        : StatusPresensi.terlambat;
+    final status = statusKehadiran(guru);
+    if (status != null) return status;
+    return terlambatPada(DateTime.now())
+        ? StatusPresensi.terlambat
+        : StatusPresensi.tepatWaktu;
   }
 
   /// Sisa waktu tunggu sebelum boleh scan lagi (null = boleh).
@@ -315,6 +364,14 @@ class PresensiService {
         pesan: 'Sesi online tidak tersedia. Login kembali saat internet aktif.',
       );
     }
+    final statusHariIni = statusKehadiran(guru);
+    if (statusHariIni != null && statusHariIni.nonHadir) {
+      return HasilSimpan(
+        berhasil: false,
+        pesan: 'Status presensi hari ini tercatat ${statusHariIni.label}. '
+            'Presensi tidak perlu dilakukan.',
+      );
+    }
     if (sudahLengkap(guru)) {
       return const HasilSimpan(
         berhasil: false,
@@ -407,13 +464,12 @@ class PresensiService {
 
         if (att is Map<String, dynamic>) {
           final statusStr = (att['status'] ?? '').toString().toLowerCase();
-          final status = statusStr.contains('tepat')
-              ? StatusPresensi.tepatWaktu
-              : StatusPresensi.terlambat;
+          final jamIn = _waktuLokal(att['check_in_at']);
+          final jamOut = _waktuLokal(att['check_out_at']);
 
+          final status = _statusDariServer(statusStr, jamIn);
           final p = PresensiHarian(guru: guru, tanggal: now, status: status);
 
-          final jamIn = _waktuLokal(att['check_in_at']);
           if (jamIn != null) {
             p.logs.add(
               ScanLog(
@@ -425,7 +481,6 @@ class PresensiService {
             );
           }
 
-          final jamOut = _waktuLokal(att['check_out_at']);
           if (jamOut != null) {
             p.logs.add(
               ScanLog(

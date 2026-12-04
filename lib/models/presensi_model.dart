@@ -1,4 +1,35 @@
-enum StatusPresensi { belumPresensi, tepatWaktu, terlambat }
+enum StatusPresensi {
+  belumPresensi,
+  tepatWaktu,
+  terlambat,
+  izin,
+  sakit,
+  dinasLuar,
+  alpa,
+}
+
+/// Label dan kategori status presensi yang dipakai di tampilan.
+extension StatusPresensiInfo on StatusPresensi {
+  String get label => switch (this) {
+    StatusPresensi.belumPresensi => 'Belum Presensi',
+    StatusPresensi.tepatWaktu => 'Hadir Tepat Waktu',
+    StatusPresensi.terlambat => 'Hadir Terlambat',
+    StatusPresensi.izin => 'Izin',
+    StatusPresensi.sakit => 'Sakit',
+    StatusPresensi.dinasLuar => 'Dinas Luar/Pelatihan',
+    StatusPresensi.alpa => 'Alpa/Tanpa Keterangan',
+  };
+
+  /// Status yang menggantikan kehadiran fisik, sehingga tidak perlu scan.
+  bool get nonHadir =>
+      this == StatusPresensi.izin ||
+      this == StatusPresensi.sakit ||
+      this == StatusPresensi.dinasLuar ||
+      this == StatusPresensi.alpa;
+
+  bool get hadir =>
+      this == StatusPresensi.tepatWaktu || this == StatusPresensi.terlambat;
+}
 
 enum JenisScan { datang, pulang }
 

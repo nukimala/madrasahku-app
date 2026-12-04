@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../models/jadwal_model.dart';
+import '../../models/presensi_model.dart';
 import '../../services/auth_service.dart';
 import '../../services/jadwal_service.dart';
 import '../../services/presensi_service.dart';
@@ -111,12 +112,62 @@ class _GuruHomePageState extends State<GuruHomePage> {
 
     final presensi = PresensiService.instance.hariIni(guru);
 
-    if (presensi == null || presensi.logs.isEmpty) {
+    if (presensi == null) {
       return 'Belum presensi';
+    }
+
+    if (presensi.logs.isEmpty) {
+      final status = PresensiService.instance.statusKehadiran(guru);
+      if (status == null || status == StatusPresensi.belumPresensi) {
+        return 'Belum presensi';
+      }
+      return 'Tidak perlu presensi hari ini';
     }
 
     return 'Datang ${_jam(presensi.jamDatang)} · '
         'Pulang ${_jam(presensi.jamPulang)}';
+  }
+
+  // Badge keterangan status presensi hari ini.
+  Widget _badgeKehadiran(StatusPresensi status) {
+    final (IconData ikon, Color warna) = switch (status) {
+      StatusPresensi.tepatWaktu => (Icons.check_circle, _green),
+      StatusPresensi.terlambat => (
+        Icons.access_time_filled,
+        const Color(0xFFB45309),
+      ),
+      StatusPresensi.izin => (
+        Icons.assignment_turned_in,
+        const Color(0xFF1D4ED8),
+      ),
+      StatusPresensi.sakit => (Icons.local_hospital, const Color(0xFFBE185D)),
+      StatusPresensi.dinasLuar => (Icons.work, const Color(0xFF0F766E)),
+      StatusPresensi.alpa => (Icons.cancel, const Color(0xFFB91C1C)),
+      StatusPresensi.belumPresensi => (Icons.help_outline, Colors.grey),
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(ikon, size: 12, color: warna),
+          const SizedBox(width: 4),
+          Text(
+            status.label,
+            style: TextStyle(
+              color: warna,
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -292,6 +343,10 @@ class _GuruHomePageState extends State<GuruHomePage> {
   // =====================================================
 
   Widget _buildPresensiCard() {
+    final statusKehadiran = PresensiService.instance.statusKehadiran(
+      AuthService.instance.currentTeacherName ?? '',
+    );
+
     return Container(
       width: double.infinity,
       height: 160,
@@ -345,6 +400,11 @@ class _GuruHomePageState extends State<GuruHomePage> {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+
+                if (statusKehadiran != null) ...[
+                  const SizedBox(height: 6),
+                  _badgeKehadiran(statusKehadiran),
+                ],
               ],
             ),
           ),

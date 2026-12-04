@@ -65,6 +65,7 @@ class _PresensiKonfirmasiPageState extends State<PresensiKonfirmasiPage> {
     final lokasi = widget.lokasi;
     final jenis = service.jenisScanBerikutnya(_guru);
     final status = service.statusJikaScanSekarang(_guru);
+    final statusNonHadir = status.nonHadir;
     final sisaJeda = service.sisaJeda(_guru);
     final lengkap = service.sudahLengkap(_guru);
 
@@ -73,7 +74,14 @@ class _PresensiKonfirmasiPageState extends State<PresensiKonfirmasiPage> {
         'Berada di Lokasi',
         lokasi.valid ? _StatusCek.ok : _StatusCek.gagal,
       ),
-      if (jenis == JenisScan.datang)
+      if (statusNonHadir)
+        _ItemCek(
+          status.label,
+          status == StatusPresensi.alpa
+              ? _StatusCek.gagal
+              : _StatusCek.peringatan,
+        )
+      else if (jenis == JenisScan.datang)
         _ItemCek(
           status == StatusPresensi.tepatWaktu ? 'Tepat Waktu' : 'Terlambat',
           status == StatusPresensi.tepatWaktu
@@ -86,8 +94,14 @@ class _PresensiKonfirmasiPageState extends State<PresensiKonfirmasiPage> {
     ];
 
     final bisaSimpan =
-        lokasi.valid && !lengkap && sisaJeda == null && !_menyimpan;
-    final labelTombol = jenis == JenisScan.datang
+        lokasi.valid &&
+        !lengkap &&
+        sisaJeda == null &&
+        !_menyimpan &&
+        !statusNonHadir;
+    final labelTombol = statusNonHadir
+        ? 'Presensi Tidak Diperlukan'
+        : jenis == JenisScan.datang
         ? 'Presensi Datang Sekarang'
         : 'Presensi Pulang Sekarang';
 
@@ -130,6 +144,79 @@ class _PresensiKonfirmasiPageState extends State<PresensiKonfirmasiPage> {
               ),
               const SizedBox(height: 10),
               _kartu(child: Column(children: cek.map(_barisCek).toList())),
+              if (statusNonHadir) ...[
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEFF6FF),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFF93C5FD)),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.info_outline,
+                        size: 18,
+                        color: Color(0xFF1D4ED8),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Status presensi hari ini tercatat ${status.label}. '
+                          'Presensi melalui aplikasi tidak diperlukan.',
+                          style: const TextStyle(
+                            color: Color(0xFF1E3A8A),
+                            fontSize: 12,
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              if (status == StatusPresensi.terlambat) ...[
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF7ED),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFF59E0B)),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.info_outline,
+                        size: 18,
+                        color: Color(0xFFB45309),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          jenis == JenisScan.datang
+                              ? 'Anda terlambat. Presensi datang seharusnya '
+                                    'dilakukan paling lambat pukul '
+                                    '${service.jamBatasMasuk} WIB.'
+                              : 'Anda tercatat terlambat datang. Presensi '
+                                    'seharusnya dilakukan paling lambat pukul '
+                                    '${service.jamBatasMasuk} WIB.',
+                          style: const TextStyle(
+                            color: Color(0xFF92400E),
+                            fontSize: 12,
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               if (!lokasi.valid || sisaJeda != null || lengkap) ...[
                 const SizedBox(height: 12),
                 Text(
