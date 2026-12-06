@@ -82,7 +82,7 @@ class _UploadTugasPageState extends State<UploadTugasPage> {
     try {
       final res = await FilePicker.pickFiles(
         type: FileType.custom,
-        allowedExtensions: ['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png'],
+        allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
       );
       if (res.isNotEmpty) {
         final f = res.first;
@@ -344,7 +344,7 @@ class _UploadTugasPageState extends State<UploadTugasPage> {
               ),
               const SizedBox(height: 4),
               Text(
-                '(PDF, DOC, JPG, PNG, MP4)',
+                '(Unggah PDF atau Foto Tugas)',
                 textAlign: TextAlign.center,
                 style: AppTextStyle.bodySmall.copyWith(
                   fontSize: 11,

@@ -111,7 +111,7 @@ class _TambahTugasPageState extends State<TambahTugasPage> {
     try {
       final res = await FilePicker.pickFiles(
         type: FileType.custom,
-        allowedExtensions: ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'jpg', 'png'],
+        allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
       );
       if (res.isNotEmpty) {
         setState(() {
@@ -319,7 +319,7 @@ class _TambahTugasPageState extends State<TambahTugasPage> {
                                 Expanded(
                                   child: Text(
                                     _namaFile ??
-                                        'Pilih File (Pdf, Doc, Video, Gambar)',
+                                        'Unggah PDF atau Foto Tugas',
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       fontSize: 12,

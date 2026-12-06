@@ -113,7 +113,7 @@ class _EditTugasPageState extends State<EditTugasPage> {
     try {
       final res = await FilePicker.pickFiles(
         type: FileType.custom,
-        allowedExtensions: ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'jpg', 'png'],
+        allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
       );
       if (res.isNotEmpty) {
         setState(() => _namaFile = res.first.name);
@@ -301,7 +301,7 @@ class _EditTugasPageState extends State<EditTugasPage> {
                                 Expanded(
                                   child: Text(
                                     _namaFile ??
-                                        'Pilih File (Pdf, Doc, Video, Gambar)',
+                                        'Unggah PDF atau Foto Tugas',
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       fontSize: 12,
