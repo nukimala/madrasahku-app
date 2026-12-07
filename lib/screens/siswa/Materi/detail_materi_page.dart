@@ -11,6 +11,10 @@ import '../../../services/api_client.dart';
 import '../../../utilis/app_colors.dart';
 import '../../../utilis/app_text_style.dart';
 
+// Warna hijau utama, dipakai bersama
+const _green = Color(0xFF219653);
+
+/// Halaman detail materi: preview PDF/gambar, navigasi halaman, dan tombol selesai.
 class DetailMateriPage extends StatefulWidget {
   final String judul;
   final String mapel;
@@ -36,17 +40,16 @@ class DetailMateriPage extends StatefulWidget {
 }
 
 class _DetailMateriPageState extends State<DetailMateriPage> {
-  static const _green = Color(0xFF219653);
-
   late int _halaman = widget.halamanAwal.clamp(1, widget.totalHalaman);
-  bool _selesai = false;
 
+  // Controller halaman & zoom
   late final PageController _pageController = PageController(
     initialPage: (_halaman - 1).clamp(0, 9999),
   );
   final TransformationController _zoomController = TransformationController();
   bool _isZoomed = false;
 
+  // State preview file
   bool _loadingFile = false;
   bool _isPdf = false;
   Uint8List? _imageBytes;
@@ -55,6 +58,7 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
   StreamSubscription<PdfRaster>? _rasterSub;
   bool _rasterDone = false;
 
+  // Total halaman: dari hasil render PDF jika ada, jika tidak dari widget
   int get _effectiveTotalHalaman =>
       _pdfPages.isNotEmpty ? _pdfPages.length : widget.totalHalaman;
 
@@ -74,6 +78,7 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
     super.dispose();
   }
 
+  // Update status zoom saat skala berubah
   void _onZoomChanged() {
     final scale = _zoomController.value.getMaxScaleOnAxis();
     final zoomed = scale > 1.02;
@@ -88,6 +93,7 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
     }
   }
 
+  // Ubah URL/path dari backend menjadi Uri yang valid
   Uri? _resolveFileUri(String rawUrl) {
     final trimmed = rawUrl.trim();
     if (trimmed.isEmpty) return null;
@@ -99,7 +105,7 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
     }
 
     // Jika path relatif dari backend (misal /uploads/xxx.pdf), gabungkan dengan origin baseUrl
-    if (trimmed.startsWith('/') || trimmed.contains('/')) {
+    if (trimmed.contains('/')) {
       final base = Uri.parse(AppConstants.baseUrl);
       final normalizedPath = trimmed.startsWith('/') ? trimmed : '/$trimmed';
       return Uri.parse('${base.origin}$normalizedPath');
@@ -108,6 +114,7 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
     return null;
   }
 
+  // Cek apakah byte file adalah PDF (diawali "%PDF")
   bool _looksLikePdfBytes(Uint8List bytes) {
     return bytes.length >= 4 &&
         bytes[0] == 0x25 &&
@@ -116,6 +123,7 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
         bytes[3] == 0x46; // %PDF
   }
 
+  // Unduh file lalu tampilkan sebagai PDF atau gambar
   Future<void> _muatPreviewFile() async {
     final rawUrl = widget.fileUrl?.trim() ?? '';
     if (rawUrl.isEmpty) return;
@@ -148,16 +156,18 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
       if (response.statusCode < 200 || response.statusCode >= 300) {
         setState(() {
           _loadingFile = false;
-          _previewError = 'Preview tidak dapat dimuat (${response.statusCode}).';
+          _previewError =
+              'Preview tidak dapat dimuat (${response.statusCode}).';
         });
         return;
       }
 
       final bytes = response.bodyBytes;
-      final contentType =
-          (response.headers['content-type'] ?? '').toLowerCase();
+      final contentType = (response.headers['content-type'] ?? '')
+          .toLowerCase();
       final pathLower = uri.path.toLowerCase();
 
+      // File PDF
       if (_looksLikePdfBytes(bytes) ||
           contentType.contains('application/pdf') ||
           pathLower.endsWith('.pdf')) {
@@ -165,6 +175,7 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
         return;
       }
 
+      // File gambar
       if (contentType.startsWith('image/') ||
           pathLower.endsWith('.png') ||
           pathLower.endsWith('.jpg') ||
@@ -190,6 +201,7 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
     }
   }
 
+  // Render PDF jadi gambar per halaman (bertahap lewat stream)
   void _mulaiRasterPdf(Uint8List pdfBytes) {
     _rasterSub?.cancel();
     _pdfPages.clear();
@@ -232,6 +244,7 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
     );
   }
 
+  // Pindah halaman (delta: -1 mundur, 1 maju)
   void _ganti(int delta) {
     final total = _effectiveTotalHalaman;
     final next = _halaman + delta;
@@ -244,11 +257,10 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
         duration: const Duration(milliseconds: 250),
         curve: Curves.easeOut,
       );
-    } else {
-      setState(() => _halaman = next);
     }
   }
 
+  // Buka PDF layar penuh, lalu sinkronkan halaman terakhir saat kembali
   void _bukaFullscreenPdf() {
     if (!_isPdf || _pdfPages.isEmpty) return;
 
@@ -272,8 +284,8 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
     });
   }
 
+  // Tandai materi selesai lalu kembali
   void _selesaikan() {
-    setState(() => _selesai = true);
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Materi ditandai selesai'),
@@ -283,11 +295,14 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
     Navigator.pop(context, true);
   }
 
+  // Buka file di aplikasi eksternal; jika gagal, salin tautan ke clipboard
   Future<void> _bukaAtauUnduhFile() async {
     final url = widget.fileUrl?.trim() ?? '';
     if (url.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Materi ini tidak memiliki lampiran file.')),
+        const SnackBar(
+          content: Text('Materi ini tidak memiliki lampiran file.'),
+        ),
       );
       return;
     }
@@ -312,6 +327,7 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
     );
   }
 
+  // Kartu viewer PDF (geser, zoom, tombol fullscreen)
   Widget _buildPdfViewerCard(double viewerHeight) {
     return Container(
       width: double.infinity,
@@ -331,6 +347,7 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
+          // Loading sebelum halaman pertama siap
           if (_pdfPages.isEmpty)
             const Center(
               child: Column(
@@ -340,7 +357,10 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
                   SizedBox(height: 12),
                   Text(
                     'Memuat halaman PDF...',
-                    style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                 ],
               ),
@@ -348,6 +368,7 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
           else
             PageView.builder(
               controller: _pageController,
+              // Matikan geser halaman saat sedang zoom
               physics: _isZoomed
                   ? const NeverScrollableScrollPhysics()
                   : const PageScrollPhysics(),
@@ -375,6 +396,7 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
                 );
               },
             ),
+          // Label "Memuat..." dan tombol fullscreen
           if (_pdfPages.isNotEmpty)
             Positioned(
               top: 8,
@@ -422,6 +444,7 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
     );
   }
 
+  // Kartu info cadangan untuk file non-PDF (judul, deskripsi, gambar, URL file)
   Widget _buildFallbackInfoCard() {
     return Container(
       width: double.infinity,
@@ -483,6 +506,7 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
                     : 'Silakan pelajari materi dan lampiran yang disediakan oleh guru.',
                 style: AppTextStyle.bodyMedium.copyWith(height: 1.5),
               ),
+              // Gambar lampiran (jika ada)
               if (_imageBytes != null) ...[
                 const SizedBox(height: 14),
                 ClipRRect(
@@ -494,6 +518,7 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
                   ),
                 ),
               ],
+              // Info URL file
               if (widget.fileUrl != null &&
                   widget.fileUrl!.trim().isNotEmpty) ...[
                 const SizedBox(height: 16),
@@ -519,6 +544,7 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
                   ),
                 ),
               ],
+              // Pesan error preview
               if (_previewError != null) ...[
                 const SizedBox(height: 8),
                 Text(
@@ -536,27 +562,29 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
     );
   }
 
+  // Baris tombol Kembali / indikator halaman / Selanjutnya
   Widget _buildPageNavigationRow() {
     final total = _effectiveTotalHalaman;
     final canBack = _halaman > 1;
     final canNext = _halaman < total;
+
+    // Style tombol navigasi (dipakai untuk kedua tombol)
+    final navStyle = ElevatedButton.styleFrom(
+      backgroundColor: _green,
+      foregroundColor: AppColors.white,
+      disabledBackgroundColor: const Color(0xFFD1D5DB),
+      disabledForegroundColor: const Color(0xFF6B7280),
+      elevation: 0,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+    );
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         ElevatedButton(
           onPressed: canBack ? () => _ganti(-1) : null,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: _green,
-            foregroundColor: AppColors.white,
-            disabledBackgroundColor: const Color(0xFFD1D5DB),
-            disabledForegroundColor: const Color(0xFF6B7280),
-            elevation: 0,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
-          ),
+          style: navStyle,
           child: const Text(
             'Kembali',
             style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
@@ -568,17 +596,7 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
         ),
         ElevatedButton(
           onPressed: canNext ? () => _ganti(1) : null,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: _green,
-            foregroundColor: AppColors.white,
-            disabledBackgroundColor: const Color(0xFFD1D5DB),
-            disabledForegroundColor: const Color(0xFF6B7280),
-            elevation: 0,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
-          ),
+          style: navStyle,
           child: const Text(
             'Selanjutnya',
             style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
@@ -629,10 +647,12 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
 
               const SizedBox(height: 12),
 
+              // Tampilan PDF atau fallback
               if (_isPdf) ...[
                 _buildPdfViewerCard(viewerHeight),
                 const SizedBox(height: 10),
                 _buildPageNavigationRow(),
+                // Kartu deskripsi (jika ada)
                 if (widget.deskripsi != null &&
                     widget.deskripsi!.trim().isNotEmpty) ...[
                   const SizedBox(height: 12),
@@ -668,12 +688,11 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
                 ],
               ] else ...[
                 _buildFallbackInfoCard(),
-                const SizedBox(height: 10),
-                _buildPageNavigationRow(),
               ],
 
               const SizedBox(height: 14),
 
+              // Tombol buka / unduh file
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: SizedBox(
@@ -702,27 +721,26 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
 
               const SizedBox(height: 12),
 
+              // Tombol selesaikan materi
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: SizedBox(
                   width: double.infinity,
                   height: 40,
                   child: ElevatedButton(
-                    onPressed: _selesai ? null : _selesaikan,
+                    onPressed: _selesaikan,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _green,
                       foregroundColor: AppColors.white,
-                      disabledBackgroundColor: _green.withValues(alpha: 0.5),
-                      disabledForegroundColor: AppColors.white,
                       elevation: 4,
                       shadowColor: Colors.black26,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    child: Text(
-                      _selesai ? 'Materi Selesai' : 'Selesaikan Materi',
-                      style: const TextStyle(
+                    child: const Text(
+                      'Selesaikan Materi',
+                      style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                       ),
@@ -738,6 +756,7 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
   }
 }
 
+/// Viewer PDF layar penuh; mengembalikan indeks halaman terakhir saat ditutup.
 class _FullscreenPdfViewer extends StatefulWidget {
   final String judul;
   final List<PdfRaster> pages;
@@ -754,8 +773,6 @@ class _FullscreenPdfViewer extends StatefulWidget {
 }
 
 class _FullscreenPdfViewerState extends State<_FullscreenPdfViewer> {
-  static const _green = Color(0xFF219653);
-
   late int _currentIndex = widget.initialPage.clamp(0, widget.pages.length - 1);
   late final PageController _controller = PageController(
     initialPage: _currentIndex,
@@ -767,6 +784,7 @@ class _FullscreenPdfViewerState extends State<_FullscreenPdfViewer> {
     super.dispose();
   }
 
+  // Pindah ke halaman tertentu dengan animasi
   void _goTo(int index) {
     if (index < 0 || index >= widget.pages.length) return;
     _controller.animateToPage(
@@ -785,6 +803,7 @@ class _FullscreenPdfViewerState extends State<_FullscreenPdfViewer> {
         foregroundColor: Colors.white,
         leading: IconButton(
           icon: const Icon(Icons.close),
+          // Kirim halaman terakhir ke halaman sebelumnya
           onPressed: () => Navigator.pop(context, _currentIndex),
         ),
         title: Text(
@@ -809,6 +828,7 @@ class _FullscreenPdfViewerState extends State<_FullscreenPdfViewer> {
           );
         },
       ),
+      // Navigasi bawah
       bottomNavigationBar: SafeArea(
         child: Container(
           color: Colors.black87,

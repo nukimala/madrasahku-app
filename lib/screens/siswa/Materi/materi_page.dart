@@ -10,15 +10,13 @@ import '../../../utilis/app_text_style.dart';
 import 'detail_materi_page.dart';
 import '../tugas/upload_tugas_page.dart';
 
+/// Halaman daftar materi dan tugas, dikelompokkan per mata pelajaran dan topik.
 class MateriPage extends StatefulWidget {
   final VoidCallback? onBack;
+  // Berubah nilainya dari luar untuk memicu muat ulang data
   final int refreshTick;
 
-  const MateriPage({
-    super.key,
-    this.onBack,
-    this.refreshTick = 0,
-  });
+  const MateriPage({super.key, this.onBack, this.refreshTick = 0});
 
   @override
   State<MateriPage> createState() => _MateriPageState();
@@ -29,11 +27,13 @@ class _MateriPageState extends State<MateriPage> {
 
   List<String> _mapelList = [];
 
+  // Data topik per mata pelajaran
   final Map<String, List<_Topik>> _data = {};
 
   String _selectedMapel = '';
   String _query = '';
-  final Set<int> _expanded = {};
+  // Menyimpan judul topik yang terbuka (bukan indeks), agar tetap benar saat daftar difilter
+  final Set<String> _expanded = {};
   bool _loading = true;
 
   @override
@@ -42,6 +42,7 @@ class _MateriPageState extends State<MateriPage> {
     _muatDataDanMateri();
   }
 
+  // Muat ulang data saat refreshTick berubah
   @override
   void didUpdateWidget(covariant MateriPage oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -50,6 +51,13 @@ class _MateriPageState extends State<MateriPage> {
     }
   }
 
+  // Format nama topik: "Minggu X - Nama", atau default jika kosong
+  String _namaTopik(String? nama, Object? minggu) {
+    if (nama == null || nama.isEmpty) return 'Minggu 1 - Umum';
+    return minggu != null ? 'Minggu $minggu - $nama' : nama;
+  }
+
+  // Ambil mapel, materi, dan tugas dari server, lalu susun per mapel > topik
   Future<void> _muatDataDanMateri() async {
     setState(() => _loading = true);
     try {
@@ -58,6 +66,7 @@ class _MateriPageState extends State<MateriPage> {
         _kelas = auth.currentStudentClassName ?? 'Kelas Siswa';
       }
 
+      // Kumpulkan daftar mapel dari jadwal
       final Set<String> mapelSet = {};
       try {
         final jadwal = await JadwalService.instance.ambilJadwalApi();
@@ -68,6 +77,7 @@ class _MateriPageState extends State<MateriPage> {
         }
       } catch (_) {}
 
+      // Jika jadwal kosong, ambil dari master data mapel
       if (mapelSet.isEmpty) {
         try {
           final masterMapel = await MasterDataService.instance.fetchMapel();
@@ -80,73 +90,81 @@ class _MateriPageState extends State<MateriPage> {
       }
 
       final classId = auth.currentStudentClassId;
-      final items = await MateriService.instance.ambilDaftarMateri(classId: classId);
-      final tugasItems = await TugasService.instance.ambilDaftarTugas(classId: classId);
+      final items = await MateriService.instance.ambilDaftarMateri(
+        classId: classId,
+      );
+      final tugasItems = await TugasService.instance.ambilDaftarTugas(
+        classId: classId,
+      );
       final completedIds = await MateriService.instance.ambilMateriSelesai();
 
       final Map<String, List<_Topik>> tempData = {};
 
+      // Cari topik dengan nama yang sama, atau buat baru jika belum ada
       _Topik findOrCreateTopik(String mapel, String topicName) {
         final topiks = tempData.putIfAbsent(mapel, () => []);
-        final existing = topiks.where((t) => t.title == topicName).toList();
-        if (existing.isNotEmpty) return existing.first;
-        final t = _Topik(topicName, []);
-        topiks.add(t);
-        return t;
+        return topiks.firstWhere(
+          (t) => t.title == topicName,
+          orElse: () {
+            final t = _Topik(topicName, []);
+            topiks.add(t);
+            return t;
+          },
+        );
       }
 
+      // Masukkan materi ke topiknya
       for (final item in items) {
         final mapel = item.subjectName.isNotEmpty ? item.subjectName : 'Umum';
         mapelSet.add(mapel);
 
-        final topicName = (item.topicNama != null && item.topicNama!.isNotEmpty)
-            ? (item.topicMinggu != null
-                ? 'Minggu ${item.topicMinggu} - ${item.topicNama}'
-                : item.topicNama!)
-            : 'Minggu 1 - Umum';
+        final topicName = _namaTopik(item.topicNama, item.topicMinggu);
 
         final t = findOrCreateTopik(mapel, topicName);
         final isDone = completedIds.contains(item.id);
-        t.items.add(_Item(
-          item.title,
-          item.description ?? 'Silakan pelajari materi berikut',
-          isDone ? _Status.selesai : _Status.lanjutkan,
-          id: item.id,
-          isTugas: false,
-          badge: null,
-          fileUrl: item.fileUrl,
-        ));
+        t.items.add(
+          _Item(
+            item.title,
+            item.description ?? 'Silakan pelajari materi berikut',
+            isDone ? _Status.selesai : _Status.lanjutkan,
+            id: item.id,
+            fileUrl: item.fileUrl,
+          ),
+        );
       }
 
+      // Masukkan tugas ke topiknya, lengkap dengan label deadline dan status terlambat
       final now = DateTime.now();
       for (final tg in tugasItems) {
         final mapel = tg.subjectName.isNotEmpty ? tg.subjectName : 'Umum';
         mapelSet.add(mapel);
 
-        final topicName = (tg.topicNama != null && tg.topicNama!.isNotEmpty)
-            ? (tg.topicMinggu != null
-                ? 'Minggu ${tg.topicMinggu} - ${tg.topicNama}'
-                : tg.topicNama!)
-            : 'Minggu 1 - Umum';
+        final topicName = _namaTopik(tg.topicNama, tg.topicMinggu);
 
         final t = findOrCreateTopik(mapel, topicName);
         final parsedDl = DateTime.tryParse(tg.deadline);
-        final isLate = !tg.isSubmitted && parsedDl != null && parsedDl.isBefore(now);
+        final isLate =
+            !tg.isSubmitted && parsedDl != null && parsedDl.isBefore(now);
         final dlLabel = parsedDl != null
             ? '${parsedDl.day}/${parsedDl.month}/${parsedDl.year} ${parsedDl.hour.toString().padLeft(2, '0')}.${parsedDl.minute.toString().padLeft(2, '0')}'
             : tg.deadline;
 
-        t.items.add(_Item(
-          tg.title,
-          dlLabel.isNotEmpty ? 'Deadline: $dlLabel' : (tg.instructions ?? 'Tugas'),
-          tg.isSubmitted ? _Status.selesai : _Status.sisa,
-          id: tg.id,
-          publicId: tg.publicId,
-          isTugas: true,
-          badge: tg.isSubmitted ? null : (isLate ? 'Terlambat' : 'Tugas'),
-        ));
+        t.items.add(
+          _Item(
+            tg.title,
+            dlLabel.isNotEmpty
+                ? 'Deadline: $dlLabel'
+                : (tg.instructions ?? 'Tugas'),
+            tg.isSubmitted ? _Status.selesai : _Status.sisa,
+            id: tg.id,
+            publicId: tg.publicId,
+            isTugas: true,
+            badge: tg.isSubmitted ? null : (isLate ? 'Terlambat' : 'Tugas'),
+          ),
+        );
       }
 
+      // Simpan hasil ke state dan pilih mapel pertama jika belum ada yang dipilih
       if (mounted) {
         final sortedMapel = mapelSet.toList()..sort();
         setState(() {
@@ -164,6 +182,7 @@ class _MateriPageState extends State<MateriPage> {
     }
   }
 
+  // Topik untuk mapel terpilih, difilter berdasarkan kata pencarian
   List<_Topik> get _topikList {
     final all = _data[_selectedMapel] ?? const <_Topik>[];
     final q = _query.trim().toLowerCase();
@@ -171,9 +190,11 @@ class _MateriPageState extends State<MateriPage> {
     if (q.isEmpty) return all;
 
     return all
-        .where((topik) =>
-            topik.title.toLowerCase().contains(q) ||
-            topik.items.any((item) => item.title.toLowerCase().contains(q)))
+        .where(
+          (topik) =>
+              topik.title.toLowerCase().contains(q) ||
+              topik.items.any((item) => item.title.toLowerCase().contains(q)),
+        )
         .toList();
   }
 
@@ -185,7 +206,8 @@ class _MateriPageState extends State<MateriPage> {
     }
   }
 
-  Future<void> _openDetail(_Topik topik, _Item item) async {
+  // Buka detail materi; jika ditandai selesai, simpan ke server dan perbarui status
+  Future<void> _openDetail(_Item item) async {
     final selesai = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
@@ -199,7 +221,7 @@ class _MateriPageState extends State<MateriPage> {
       ),
     );
 
-    if (selesai == true && !item.isTugas && mounted) {
+    if (selesai == true && mounted) {
       if (item.id != null) {
         await MateriService.instance.tandaiMateriSelesai(item.id!);
       }
@@ -209,6 +231,7 @@ class _MateriPageState extends State<MateriPage> {
     }
   }
 
+  // Buka halaman upload tugas, lalu muat ulang data setelah kembali
   void _openUploadTugas(_Item item) {
     final deadline = item.subtitle.startsWith('Deadline: ')
         ? item.subtitle.replaceFirst('Deadline: ', '')
@@ -249,10 +272,7 @@ class _MateriPageState extends State<MateriPage> {
                       color: AppColors.textPrimary,
                     ),
                   ),
-                  Text(
-                    'Materi Pembelajaran',
-                    style: AppTextStyle.headingSmall,
-                  ),
+                  Text('Materi Pembelajaran', style: AppTextStyle.headingSmall),
                 ],
               ),
             ),
@@ -263,6 +283,7 @@ class _MateriPageState extends State<MateriPage> {
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Row(
                 children: [
+                  // Kolom pencarian
                   Expanded(
                     flex: 6,
                     child: Container(
@@ -283,13 +304,15 @@ class _MateriPageState extends State<MateriPage> {
                             color: AppColors.textPrimary,
                           ),
                           border: InputBorder.none,
-                          contentPadding:
-                              const EdgeInsets.symmetric(vertical: 9),
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 9,
+                          ),
                         ),
                       ),
                     ),
                   ),
                   const SizedBox(width: 10),
+                  // Dropdown pilih mapel
                   Expanded(
                     flex: 4,
                     child: Container(
@@ -325,6 +348,7 @@ class _MateriPageState extends State<MateriPage> {
                                 ),
                               )
                               .toList(),
+                          // Ganti mapel dan tutup semua topik yang terbuka
                           onChanged: (value) {
                             if (value == null) return;
                             setState(() {
@@ -345,12 +369,17 @@ class _MateriPageState extends State<MateriPage> {
             Expanded(
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
+                  // Tampilan kosong (belum ada materi / hasil pencarian tidak ada)
                   : topikList.isEmpty
                   ? Center(
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.menu_book_outlined, size: 48, color: Colors.grey),
+                          const Icon(
+                            Icons.menu_book_outlined,
+                            size: 48,
+                            color: Colors.grey,
+                          ),
                           const SizedBox(height: 8),
                           Text(
                             _query.isEmpty
@@ -368,19 +397,20 @@ class _MateriPageState extends State<MateriPage> {
                       separatorBuilder: (_, __) => const SizedBox(height: 12),
                       itemBuilder: (context, index) {
                         final topik = topikList[index];
-                        final open = _expanded.contains(index);
+                        final open = _expanded.contains(topik.title);
 
                         return _TopikCard(
                           topik: topik,
                           expanded: open,
+                          // Buka / tutup topik
                           onToggle: () => setState(() {
                             if (open) {
-                              _expanded.remove(index);
+                              _expanded.remove(topik.title);
                             } else {
-                              _expanded.add(index);
+                              _expanded.add(topik.title);
                             }
                           }),
-                          onItemTap: (item) => _openDetail(topik, item),
+                          onItemTap: _openDetail,
                           onKumpulkan: _openUploadTugas,
                         );
                       },
@@ -393,21 +423,20 @@ class _MateriPageState extends State<MateriPage> {
     );
   }
 
+  // Dekorasi kotak putih dengan bayangan (untuk kolom cari dan dropdown)
   static BoxDecoration _boxDecoration() => BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(8),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x1A000000),
-            blurRadius: 6,
-            offset: Offset(0, 2),
-          ),
-        ],
-      );
+    color: AppColors.white,
+    borderRadius: BorderRadius.circular(8),
+    boxShadow: const [
+      BoxShadow(color: Color(0x1A000000), blurRadius: 6, offset: Offset(0, 2)),
+    ],
+  );
 }
 
+// Status item: selesai, lanjutkan (materi), sisa (tugas belum dikumpulkan)
 enum _Status { selesai, lanjutkan, sisa }
 
+// Satu topik berisi daftar materi dan tugas
 class _Topik {
   final String title;
   final List<_Item> items;
@@ -415,6 +444,7 @@ class _Topik {
   _Topik(this.title, this.items);
 }
 
+// Satu item di dalam topik, bisa berupa materi atau tugas
 class _Item {
   final int? id;
   final String? publicId;
@@ -437,6 +467,7 @@ class _Item {
   });
 }
 
+// Kartu topik yang bisa dibuka/ditutup untuk menampilkan daftar item
 class _TopikCard extends StatelessWidget {
   final _Topik topik;
   final bool expanded;
@@ -468,6 +499,7 @@ class _TopikCard extends StatelessWidget {
       ),
       child: Column(
         children: [
+          // Judul topik (tap untuk buka/tutup)
           InkWell(
             onTap: onToggle,
             borderRadius: BorderRadius.circular(8),
@@ -488,8 +520,9 @@ class _TopikCard extends StatelessWidget {
                         ),
                         Text(
                           topik.title,
-                          style:
-                              AppTextStyle.headingSmall.copyWith(fontSize: 12),
+                          style: AppTextStyle.headingSmall.copyWith(
+                            fontSize: 12,
+                          ),
                         ),
                       ],
                     ),
@@ -504,6 +537,7 @@ class _TopikCard extends StatelessWidget {
               ),
             ),
           ),
+          // Daftar item, tampil hanya saat topik terbuka
           if (expanded && topik.items.isNotEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
@@ -533,6 +567,7 @@ class _TopikCard extends StatelessWidget {
   }
 }
 
+// Baris satu item: ikon, judul, subjudul, dan chip status
 class _ItemTile extends StatelessWidget {
   final _Item item;
   final VoidCallback onTap;
@@ -547,12 +582,14 @@ class _ItemTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
+      // Tugas membuka halaman upload, materi membuka detail
       onTap: item.isTugas ? onKumpulkan : onTap,
       borderRadius: BorderRadius.circular(8),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
         child: Row(
           children: [
+            // Ikon (biru untuk tugas, hijau untuk materi)
             Container(
               width: 34,
               height: 34,
@@ -563,7 +600,9 @@ class _ItemTile extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Icon(
-                item.isTugas ? Icons.assignment_outlined : Icons.menu_book_rounded,
+                item.isTugas
+                    ? Icons.assignment_outlined
+                    : Icons.menu_book_rounded,
                 size: 20,
                 color: item.isTugas
                     ? const Color(0xFF2563EB)
@@ -571,6 +610,7 @@ class _ItemTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 10),
+            // Judul dan subjudul (deskripsi / deadline)
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -597,6 +637,7 @@ class _ItemTile extends StatelessWidget {
     );
   }
 
+  // Chip status sesuai kondisi item
   Widget _statusWidget() {
     switch (item.status) {
       case _Status.selesai:
@@ -612,22 +653,20 @@ class _ItemTile extends StatelessWidget {
           fg: Colors.white,
         );
       case _Status.sisa:
+        // Tugas belum dikumpulkan: badge (Tugas/Terlambat) + label kumpulkan
         return Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             _Chip(
-              item.badge ?? 'Sisa waktu',
+              item.badge!,
               bg: const Color(0xFFFAD4D4),
               fg: const Color(0xFFD32F2F),
             ),
             const SizedBox(height: 4),
-            InkWell(
-              onTap: onKumpulkan,
-              child: const _Chip(
-                'Kumpulkan Tugas',
-                bg: Color(0xFF219653),
-                fg: Colors.white,
-              ),
+            const _Chip(
+              'Kumpulkan Tugas',
+              bg: Color(0xFF219653),
+              fg: Colors.white,
             ),
           ],
         );
@@ -635,16 +674,13 @@ class _ItemTile extends StatelessWidget {
   }
 }
 
+// Label kecil berwarna untuk menampilkan status
 class _Chip extends StatelessWidget {
   final String label;
   final Color bg;
   final Color fg;
 
-  const _Chip(
-    this.label, {
-    required this.bg,
-    required this.fg,
-  });
+  const _Chip(this.label, {required this.bg, required this.fg});
 
   @override
   Widget build(BuildContext context) {
@@ -656,11 +692,7 @@ class _Chip extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: TextStyle(
-          fontSize: 8,
-          fontWeight: FontWeight.w600,
-          color: fg,
-        ),
+        style: TextStyle(fontSize: 8, fontWeight: FontWeight.w600, color: fg),
       ),
     );
   }

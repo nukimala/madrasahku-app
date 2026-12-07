@@ -5,15 +5,15 @@ import '../../utilis/app_text_style.dart';
 
 import '../../models/tugas_model.dart';
 import '../../services/auth_service.dart';
-import '../../services/jadwal_service.dart';
 import '../../services/materi_service.dart';
 import '../../services/tugas_service.dart';
 import '../../widgets/siswa_bottom_nav.dart';
-import 'Materi/materi_page.dart';
+import 'materi/materi_page.dart';
 import 'tugas/tugas_page.dart';
 import 'tugas/upload_tugas_page.dart';
 import 'profile/profil_siswa_page.dart';
 
+/// Halaman utama siswa: beranda, ringkasan aktivitas, dan navigasi ke Materi, Tugas, Profil.
 class SiswaHomePage extends StatefulWidget {
   const SiswaHomePage({super.key});
 
@@ -22,7 +22,9 @@ class SiswaHomePage extends StatefulWidget {
 }
 
 class _SiswaHomePageState extends State<SiswaHomePage> {
+  // Tab yang sedang aktif di bottom nav
   int _currentIndex = 0;
+  // Penanda untuk memicu muat ulang halaman Materi dan Tugas
   int _tabTick = 0;
   int _jumlahMateri = 0;
   int _jumlahTugas = 0;
@@ -35,6 +37,7 @@ class _SiswaHomePageState extends State<SiswaHomePage> {
     _muatDataSiswa();
   }
 
+  // Ubah string deadline ke format "1 Januari 2025, 08.00 WIB" (zona waktu UTC+7)
   String _formatDeadline(String value) {
     try {
       final tanggal = DateTime.parse(
@@ -62,10 +65,12 @@ class _SiswaHomePageState extends State<SiswaHomePage> {
       return '${tanggal.day} ${bulan[tanggal.month - 1]} '
           '${tanggal.year}, $jam.$menit WIB';
     } catch (_) {
+      // Jika gagal di-parse, tampilkan apa adanya
       return value;
     }
   }
 
+  // Ambil materi dan tugas, lalu hitung jumlah yang belum selesai
   Future<void> _muatDataSiswa() async {
     setState(() => _loading = true);
 
@@ -94,10 +99,9 @@ class _SiswaHomePageState extends State<SiswaHomePage> {
         return b.id.compareTo(a.id);
       });
 
-      await JadwalService.instance.ambilJadwalApi();
-
       if (mounted) {
         setState(() {
+          // Materi yang belum ditandai selesai
           _jumlahMateri = materi
               .where((m) => !completedIds.contains(m.id))
               .length;
@@ -119,10 +123,12 @@ class _SiswaHomePageState extends State<SiswaHomePage> {
     }
   }
 
+  // Pindah tab; data beranda dimuat ulang saat kembali ke tab pertama
   void _changePage(int index) {
     setState(() {
       _currentIndex = index;
-      _tabTick++;
+      // Beranda tidak memakai _tabTick, jadi hanya naik untuk tab lain
+      if (index != 0) _tabTick++;
     });
     if (index == 0) {
       _muatDataSiswa();
@@ -131,6 +137,7 @@ class _SiswaHomePageState extends State<SiswaHomePage> {
 
   @override
   Widget build(BuildContext context) {
+    // Semua halaman dibuat sekali dan dipertahankan state-nya lewat IndexedStack
     final pages = [
       _buildHomeContent(),
       MateriPage(refreshTick: _tabTick),
@@ -150,6 +157,7 @@ class _SiswaHomePageState extends State<SiswaHomePage> {
     );
   }
 
+  // Isi tab Beranda (tarik ke bawah untuk memuat ulang)
   Widget _buildHomeContent() {
     return RefreshIndicator(
       onRefresh: _muatDataSiswa,
@@ -194,6 +202,7 @@ class _SiswaHomePageState extends State<SiswaHomePage> {
 
             const SizedBox(height: 24),
 
+            // Banner motivasi dengan gambar masjid
             Container(
               width: double.infinity,
               height: 130,
@@ -238,6 +247,7 @@ class _SiswaHomePageState extends State<SiswaHomePage> {
 
             const SizedBox(height: 28),
 
+            // Ringkasan aktivitas (tap untuk pindah ke tab terkait)
             Text(
               'Aktivitas Pembelajaran',
               style: AppTextStyle.headingSmall.copyWith(fontSize: 12),
@@ -273,6 +283,7 @@ class _SiswaHomePageState extends State<SiswaHomePage> {
               style: AppTextStyle.headingSmall.copyWith(fontSize: 14),
             ),
             const SizedBox(height: 12),
+            // Loading / kosong / daftar tugas
             if (_loading)
               const Center(
                 child: Padding(
@@ -302,7 +313,7 @@ class _SiswaHomePageState extends State<SiswaHomePage> {
                     title: t.subjectName,
                     line1: t.title,
                     line2: 'Batas: ${_formatDeadline(t.deadline)}',
-                    isNew: !t.isSubmitted,
+                    // Buka halaman upload, lalu muat ulang data setelah kembali
                     onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -324,6 +335,7 @@ class _SiswaHomePageState extends State<SiswaHomePage> {
   }
 }
 
+// Kartu ringkasan aktivitas (ikon, jumlah, label) yang bisa di-tap
 class _ActivityCard extends StatelessWidget {
   final IconData icon;
   final String count;
@@ -375,18 +387,17 @@ class _ActivityCard extends StatelessWidget {
   }
 }
 
+// Kartu satu tugas: mapel, judul, batas waktu, dan badge "Baru"
 class _TaskCard extends StatelessWidget {
   final String title;
   final String line1;
   final String line2;
-  final bool isNew;
   final VoidCallback onTap;
 
   const _TaskCard({
     required this.title,
     required this.line1,
     required this.line2,
-    required this.isNew,
     required this.onTap,
   });
 
@@ -440,25 +451,25 @@ class _TaskCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (isNew)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFD9D9),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Text(
-                    'Baru',
-                    style: TextStyle(
-                      color: Color(0xFFEF4444),
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                    ),
+              // Badge "Baru" (daftar ini hanya berisi tugas yang belum dikumpulkan)
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFD9D9),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Text(
+                  'Baru',
+                  style: TextStyle(
+                    color: Color(0xFFEF4444),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
+              ),
             ],
           ),
         ),
