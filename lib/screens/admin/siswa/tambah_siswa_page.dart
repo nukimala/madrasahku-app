@@ -291,44 +291,6 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
                             ? 'Tanggal lahir wajib diisi'
                             : null,
                       ),
-                      const SizedBox(height: 20),
-
-                      // Placeholder area unggah foto siswa
-                      const _FieldLabel('Foto'),
-                      InkWell(
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: () {
-                          // TODO: pakai image_picker untuk memilih foto
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Pilih foto belum tersedia'),
-                            ),
-                          );
-                        },
-                        child: Container(
-                          width: double.infinity,
-                          height: 120,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF1EDED),
-                            borderRadius: BorderRadius.circular(12),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0x14000000),
-                                blurRadius: 6,
-                                offset: Offset(0, 1),
-                              ),
-                            ],
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            'Pilih Foto',
-                            style: AppTextStyle.bodySmall.copyWith(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
                     ],
                   ),
                 ),
