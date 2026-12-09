@@ -1,10 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // Komponen dasar UI Flutter.
 
-import '../../../models/siswa_model.dart';
-import '../../../services/siswa_service.dart';
-import '../../../utilis/app_colors.dart';
-import '../../../utilis/app_text_style.dart';
+import '../../../models/siswa_model.dart'; // Model SiswaItem untuk menampung data form siswa.
+import '../../../services/siswa_service.dart'; // Service API untuk mengambil daftar kelas aktif dari server.
+import '../../../utilis/app_colors.dart'; // Palet warna tema aplikasi.
+import '../../../utilis/app_text_style.dart'; // Gaya teks standar aplikasi.
 
+/// Halaman Form Tambah / Edit Data Siswa (Role Admin).
+/// Jika [siswa] bernilai null maka mode Tambah; jika terisi maka mode Edit.
 class TambahSiswaPage extends StatefulWidget {
   final SiswaItem? siswa;
 
@@ -14,37 +16,46 @@ class TambahSiswaPage extends StatefulWidget {
   State<TambahSiswaPage> createState() => _TambahSiswaPageState();
 }
 
+/// Mengelola input teks, pilihan kelas dari server, jenis kelamin, date picker tanggal lahir, dan validasi form.
 class _TambahSiswaPageState extends State<TambahSiswaPage> {
+  // Key untuk memvalidasi semua input form sebelum dikirim kembali ke DataSiswaPage.
   final _formKey = GlobalKey<FormState>();
   final _siswaService = SiswaService();
 
+  // Controller untuk nama, NIS, dan tanggal lahir siswa.
   final _namaController = TextEditingController();
   final _nisController = TextEditingController();
   final _tanggalController = TextEditingController();
 
+  // Nilai yang dipilih pada dropdown kelas dan jenis kelamin.
   String? _selectedKelas;
   String? _selectedJenisKelamin;
 
+  // Daftar objek kelas lengkap (beserta ID kelas untuk relasi database) dan daftar nama kelas.
   List<KelasOption> _kelasOptions = [];
   List<String> _kelasList = [];
   bool _isLoadingKelas = true;
   String? _kelasLoadError;
 
+  // Pilihan tetap untuk jenis kelamin.
   final List<String> _jenisKelaminList = [
     'Laki-laki',
     'Perempuan',
   ];
 
+  // Penentu mode Edit atau Tambah.
   bool get _isEditing => widget.siswa != null;
 
   @override
   void initState() {
     super.initState();
     final siswa = widget.siswa;
+    // Jika mode Edit, isi nilai awal field dari data siswa yang dipilih.
     if (siswa != null) {
       _namaController.text = siswa.nama;
       _nisController.text = siswa.nis;
       _tanggalController.text = siswa.tanggalLahir;
+      // Hilangkan awalan kata "Kelas " jika ada agar cocok dengan nama kelas di dropdown.
       final kelas = siswa.kelas
           .replaceFirst(RegExp(r'^Kelas\s+', caseSensitive: false), '')
           .trim();
@@ -56,9 +67,11 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
           ? siswa.jenisKelamin
           : null;
     }
+    // Ambil daftar kelas dari server untuk opsi dropdown kelas.
     _loadKelas();
   }
 
+  /// Mengambil daftar kelas dari API GET /kelas agar pilihan kelas sinkron dengan master data kelas.
   Future<void> _loadKelas() async {
     setState(() {
       _isLoadingKelas = true;
@@ -74,6 +87,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
           .toList();
       setState(() {
         _kelasOptions = list;
+        // Pastikan kelas siswa yang sedang diedit tetap masuk daftar meski belum ada di server.
         _kelasList = <String>{
           if (_selectedKelas != null && !fetchedNames.contains(_selectedKelas))
             _selectedKelas!,
@@ -92,12 +106,14 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
 
   @override
   void dispose() {
+    // Bersihkan controller saat halaman ditutup.
     _namaController.dispose();
     _nisController.dispose();
     _tanggalController.dispose();
     super.dispose();
   }
 
+  /// Membuka dialog kalender ([showDatePicker]) untuk memilih tanggal lahir siswa.
   Future<void> _pickDate() async {
     final existingDate = _parseDate(_tanggalController.text);
     final picked = await showDatePicker(
@@ -107,6 +123,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
       lastDate: DateTime.now(),
     );
 
+    // Format tanggal pilihan ke bentuk dd/MM/yyyy lalu tampilkan di field.
     if (picked != null) {
       final d = picked.day.toString().padLeft(2, '0');
       final m = picked.month.toString().padLeft(2, '0');
@@ -114,6 +131,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
     }
   }
 
+  /// Mengubah teks tanggal format dd/MM/yyyy kembali menjadi [DateTime] untuk initialDate kalender.
   DateTime? _parseDate(String value) {
     final parts = value.split('/');
     if (parts.length != 3) return null;
@@ -125,9 +143,11 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
     return DateTime(year, month, day);
   }
 
+  /// Memvalidasi form, mencocokkan ID kelas yang dipilih, lalu mengembalikan [SiswaItem] ke [DataSiswaPage].
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
 
+    // Cari objek KelasOption berdasarkan nama kelas yang dipilih agar kelasId ikut terkirim ke backend.
     final matched =
         _kelasOptions.where((k) => k.name.trim() == _selectedKelas).firstOrNull;
 
@@ -169,6 +189,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
       body: SafeArea(
         child: Column(
           children: [
+            // Area form scrollable
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
@@ -177,6 +198,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // Input Nama Lengkap Siswa
                       const _FieldLabel('Nama Lengkap'),
                       _AppTextField(
                         controller: _namaController,
@@ -187,6 +209,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
                       ),
                       const SizedBox(height: 20),
 
+                      // Input Nomor Induk Siswa (NIS)
                       const _FieldLabel('NIS'),
                       _AppTextField(
                         controller: _nisController,
@@ -198,6 +221,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
                       ),
                       const SizedBox(height: 20),
 
+                      // Dropdown Kelas (diisi dinamis dari endpoint /kelas)
                       const _FieldLabel('Kelas'),
                       _AppDropdown(
                         hint: _isLoadingKelas
@@ -238,6 +262,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
                         ),
                       const SizedBox(height: 20),
 
+                      // Dropdown Jenis Kelamin (Laki-laki / Perempuan)
                       const _FieldLabel('Jenis Kelamin'),
                       _AppDropdown(
                         hint: 'Pilih Jenis Kelamin',
@@ -250,6 +275,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
                       ),
                       const SizedBox(height: 20),
 
+                      // Input Tanggal Lahir (readOnly, membuka DatePicker saat ditekan)
                       const _FieldLabel('Tanggal Lahir'),
                       _AppTextField(
                         controller: _tanggalController,
@@ -267,6 +293,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
                       ),
                       const SizedBox(height: 20),
 
+                      // Placeholder area unggah foto siswa
                       const _FieldLabel('Foto'),
                       InkWell(
                         borderRadius: BorderRadius.circular(12),
@@ -308,7 +335,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
               ),
             ),
 
-            // Tombol bawah
+            // Tombol submit di bagian bawah layar
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
               child: SizedBox(
@@ -348,6 +375,7 @@ const _fieldShadow = [
   ),
 ];
 
+/// Widget label judul field pada form siswa.
 class _FieldLabel extends StatelessWidget {
   final String text;
   const _FieldLabel(this.text);
@@ -367,6 +395,7 @@ class _FieldLabel extends StatelessWidget {
   }
 }
 
+/// Dekorasi standar input field (sudut membulat, warna fokus hijau, warna error merah).
 InputDecoration _inputDecoration(String hint) {
   return InputDecoration(
     hintText: hint,
@@ -399,6 +428,7 @@ InputDecoration _inputDecoration(String hint) {
   );
 }
 
+/// Wrapper [TextFormField] dengan bayangan lembut serta dukungan readOnly & onTap untuk tanggal lahir.
 class _AppTextField extends StatelessWidget {
   final TextEditingController controller;
   final String hint;
@@ -438,6 +468,7 @@ class _AppTextField extends StatelessWidget {
   }
 }
 
+/// Wrapper [DropdownButtonFormField] yang menyaring item duplikat agar aman dirender.
 class _AppDropdown extends StatelessWidget {
   final String hint;
   final String? value;

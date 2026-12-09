@@ -1,12 +1,13 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // Komponen dasar UI Flutter.
 
-import '../../services/guru_service.dart';
-import '../../services/presensi_pdf_service.dart';
-import '../../services/presensi_service.dart';
-import '../../services/siswa_service.dart';
-import '../../utilis/app_colors.dart';
-import '../../utilis/app_text_style.dart';
+import '../../services/guru_service.dart'; // Dipakai untuk mengambil daftar mata pelajaran dari server.
+import '../../services/presensi_pdf_service.dart'; // Layanan pembuat dan pencetak laporan rekap presensi PDF.
+import '../../services/presensi_service.dart'; // Layanan pengambil data rekap presensi dari API & cache lokal.
+import '../../services/siswa_service.dart'; // Dipakai untuk mengambil daftar kelas dari server.
+import '../../utilis/app_colors.dart'; // Palet warna standar aplikasi.
+import '../../utilis/app_text_style.dart'; // Gaya teks standar aplikasi.
 
+/// Halaman Rekap Presensi (Role Admin) untuk memfilter, merekapitulasi, dan mengekspor laporan presensi ke PDF.
 class RekapPresensiPage extends StatefulWidget {
   const RekapPresensiPage({super.key});
 
@@ -14,12 +15,14 @@ class RekapPresensiPage extends StatefulWidget {
   State<RekapPresensiPage> createState() => _RekapPresensiPageState();
 }
 
+/// Mengelola filter waktu (semua/minggu/rentang/per bulan), filter mapel & kelas, data rekap dari API, dan ekspor PDF.
 class _RekapPresensiPageState extends State<RekapPresensiPage> {
-  // Nilai filter waktu: 'semua', 'minggu', 'rentang', atau 'yyyy-MM'.
+  // Konstanta nilai filter waktu: 'semua', 'minggu', 'rentang', atau format bulan 'yyyy-MM'.
   static const String _semua = 'semua';
   static const String _minggu = 'minggu';
   static const String _rentang = 'rentang';
 
+  // Nama bulan bahasa Indonesia untuk mengubah key 'yyyy-MM' menjadi label yang mudah dibaca.
   static const List<String> _namaBulan = [
     'Januari',
     'Februari',
@@ -35,33 +38,37 @@ class _RekapPresensiPageState extends State<RekapPresensiPage> {
     'Desember',
   ];
 
-  // Daftar mapel & kelas dinamis dari API
+  // Daftar opsi filter mapel & kelas yang dimuat secara dinamis dari API.
   List<String> _mataPelajaran = ['Semua Mapel'];
   List<String> _daftarKelas = ['Semua Kelas'];
 
-  // Nilai yang sedang dipilih di form.
+  // Nilai filter yang sedang dipilih di form (belum tentu diterapkan sebelum tombol Tampilkan ditekan).
   String _selectedFilter = _semua;
   String _selectedMapel = 'Semua Mapel';
   String _selectedKelas = 'Semua Kelas';
   late DateTime _dari;
   late DateTime _sampai;
 
-  // Nilai yang sudah diterapkan (setelah tombol Tampilkan ditekan).
+  // Nilai filter yang sudah aktif diterapkan untuk menyaring data dan judul laporan PDF.
   String _appliedFilter = _semua;
   String _appliedMapel = 'Semua Mapel';
   String _appliedKelas = 'Semua Kelas';
   late DateTime _appliedDari;
   late DateTime _appliedSampai;
 
+  // Daftar mentah catatan presensi harian yang sudah digabung dari API dan cache lokal.
   List<_CatatanPresensi> _catatan = [];
+  // Daftar 12 bulan terakhir (format 'yyyy-MM') yang ditampilkan pada dialog pilih filter waktu.
   late final List<String> _opsiBulan;
 
+  // Menandakan proses pengambilan rekap dari backend sedang berlangsung.
   bool _isLoading = false;
 
   @override
   void initState() {
     super.initState();
 
+    // Inisialisasi rentang tanggal default (7 hari terakhir sampai hari ini).
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
 
@@ -70,17 +77,18 @@ class _RekapPresensiPageState extends State<RekapPresensiPage> {
     _appliedDari = _dari;
     _appliedSampai = _sampai;
 
-    // 12 bulan terakhir realtime, dimulai dari bulan dan tahun sekarang.
+    // Generate daftar 12 bulan terakhir secara realtime, dimulai dari bulan dan tahun saat ini.
     _opsiBulan = List.generate(12, (i) {
       final d = DateTime(today.year, today.month - i, 1);
       return _bulanKey(d);
     });
 
+    // Muat pilihan filter (mapel & kelas) serta data rekap presensi dari server saat halaman dibuka.
     _muatFilterMaster();
     _muatDataApi();
   }
 
-  /// Muat data pilihan Mapel dan Kelas dari backend endpoint
+  /// Memuat opsi filter Mata Pelajaran dan Kelas secara paralel menggunakan [Future.wait].
   Future<void> _muatFilterMaster() async {
     try {
       final futures = await Future.wait([
@@ -98,6 +106,7 @@ class _RekapPresensiPageState extends State<RekapPresensiPage> {
           _mataPelajaran = ['Semua Mapel', ...mapelList.toSet()];
         }
         if (kelasList.isNotEmpty) {
+          // Normalisasi penulisan agar selalu diawali kata "Kelas " tanpa duplikasi.
           final formattedKelas = kelasList.map((k) {
             final name = k.name.trim();
             return name.toLowerCase().startsWith('kelas') ? name : 'Kelas $name';
@@ -105,6 +114,7 @@ class _RekapPresensiPageState extends State<RekapPresensiPage> {
           _daftarKelas = ['Semua Kelas', ...formattedKelas];
         }
 
+        // Reset pilihan ke default jika nilai sebelumnya tidak lagi tersedia di server.
         if (!_mataPelajaran.contains(_selectedMapel)) {
           _selectedMapel = 'Semua Mapel';
         }
@@ -115,7 +125,7 @@ class _RekapPresensiPageState extends State<RekapPresensiPage> {
     } catch (_) {}
   }
 
-  /// Muat data rekap presensi dari backend
+  /// Mengambil data rekap presensi dari endpoint /attendance/recap dan menggabungkannya dengan cache lokal.
   Future<void> _muatDataApi() async {
     setState(() {
       _isLoading = true;
@@ -129,6 +139,7 @@ class _RekapPresensiPageState extends State<RekapPresensiPage> {
       final now = DateTime.now();
       final today = DateTime(now.year, now.month, now.day);
 
+      // Tentukan parameter query tanggal atau bulan sesuai filter yang sedang diterapkan.
       if (_appliedFilter == _minggu) {
         startDate = today.subtract(const Duration(days: 7));
         endDate = today;
@@ -149,8 +160,10 @@ class _RekapPresensiPageState extends State<RekapPresensiPage> {
 
       if (!mounted) return;
 
+      // Gabungkan data dari server dengan catatan lokal (jika ada presensi baru di perangkat).
       final localRecords = PresensiService.instance.ambilRekapLokal();
       final List<_CatatanPresensi> list = [];
+      // Set kunci unik (nama|tanggal) untuk mencegah data ganda antara API dan cache lokal.
       final recordKeys = <String>{};
 
       for (final item in [...records, ...localRecords]) {
@@ -171,6 +184,7 @@ class _RekapPresensiPageState extends State<RekapPresensiPage> {
             (item['mapel'] ?? item['subject_name'] ?? 'Umum').toString();
         final rowKelas =
             (item['kelas'] ?? item['class_name'] ?? 'Semua Kelas').toString();
+        // Dianggap tercatat pulang jika flag pulang == true atau kolom check_out_at terisi.
         final isPulang = item['pulang'] == true || item['check_out_at'] != null;
 
         list.add(_CatatanPresensi(
@@ -188,6 +202,7 @@ class _RekapPresensiPageState extends State<RekapPresensiPage> {
       });
     } catch (e) {
       if (!mounted) return;
+      // Fallback: jika API gagal/offline, tetap tampilkan data dari cache lokal.
       setState(() {
         _catatan = PresensiService.instance.ambilRekapLokal().map((item) {
           final tanggal = DateTime.parse(item['attendance_date'] as String);
@@ -204,9 +219,11 @@ class _RekapPresensiPageState extends State<RekapPresensiPage> {
     }
   }
 
+  /// Mengubah [DateTime] menjadi kunci string format 'yyyy-MM' (contoh: '2026-12').
   String _bulanKey(DateTime d) =>
       '${d.year}-${d.month.toString().padLeft(2, '0')}';
 
+  /// Mengubah kunci 'yyyy-MM' menjadi label bulan berbahasa Indonesia (contoh: 'Desember 2026').
   String _labelBulan(String key) {
     final parts = key.split('-');
     final tahun = parts[0];
@@ -214,6 +231,7 @@ class _RekapPresensiPageState extends State<RekapPresensiPage> {
     return '${_namaBulan[bulan - 1]} $tahun';
   }
 
+  /// Mengembalikan teks tampilan yang sesuai untuk nilai filter waktu yang dipilih.
   String _labelFilter(String value) {
     switch (value) {
       case _semua:
@@ -227,12 +245,14 @@ class _RekapPresensiPageState extends State<RekapPresensiPage> {
     }
   }
 
+  /// Memformat [DateTime] menjadi string 'dd/MM/yyyy' untuk ditampilkan pada pemilih rentang tanggal.
   String _formatTanggal(DateTime d) {
     final dd = d.day.toString().padLeft(2, '0');
     final mm = d.month.toString().padLeft(2, '0');
     return '$dd/$mm/${d.year}';
   }
 
+  /// Memeriksa apakah [tanggal] catatan memenuhi kriteria filter waktu yang diterapkan.
   bool _lolosFilterWaktu(DateTime tanggal) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
@@ -251,11 +271,13 @@ class _RekapPresensiPageState extends State<RekapPresensiPage> {
     }
   }
 
+  /// Mencocokkan mata pelajaran item terhadap filter mapel aktif.
   bool _matchMapel(String itemMapel, String filterMapel) {
     if (filterMapel == 'Semua Mapel') return true;
     return itemMapel.trim().toLowerCase() == filterMapel.trim().toLowerCase();
   }
 
+  /// Mencocokkan kelas item terhadap filter kelas aktif (mengabaikan awalan kata "Kelas ").
   bool _matchKelas(String itemKelas, String filterKelas) {
     if (filterKelas == 'Semua Kelas') return true;
     final f = filterKelas.replaceFirst(RegExp(r'^Kelas\s+', caseSensitive: false), '').trim().toLowerCase();
@@ -263,6 +285,7 @@ class _RekapPresensiPageState extends State<RekapPresensiPage> {
     return f == i || itemKelas.toLowerCase().contains(f);
   }
 
+  /// Mengelompokkan dan menjumlahkan jumlah Hadir dan Pulang per nama dari catatan yang lolos filter.
   List<_RekapSiswa> _hitungRekap() {
     final data = _catatan.where((c) {
       return _matchMapel(c.mapel, _appliedMapel) &&
@@ -283,6 +306,7 @@ class _RekapPresensiPageState extends State<RekapPresensiPage> {
     return hasil.values.toList();
   }
 
+  /// Menerapkan filter yang dipilih pengguna lalu mengambil ulang data rekap dari backend.
   void _tampilkanRekap() {
     FocusScope.of(context).unfocus();
 
@@ -297,6 +321,7 @@ class _RekapPresensiPageState extends State<RekapPresensiPage> {
     _muatDataApi();
   }
 
+  /// Membuka dialog pilihan filter waktu (Semua Bulan, Seminggu Lalu, Rentang Waktu, atau 12 bulan terakhir).
   Future<void> _bukaDialogFilter() async {
     final hasil = await showDialog<String>(
       context: context,
@@ -317,6 +342,7 @@ class _RekapPresensiPageState extends State<RekapPresensiPage> {
     }
   }
 
+  /// Membuka DatePicker untuk memilih tanggal awal ([isDari] = true) atau tanggal akhir ([isDari] = false).
   Future<void> _pilihTanggal({required bool isDari}) async {
     final initial = isDari ? _dari : _sampai;
 
@@ -329,6 +355,7 @@ class _RekapPresensiPageState extends State<RekapPresensiPage> {
 
     if (picked == null) return;
 
+    // Jaga agar tanggal "Dari" tidak pernah lebih besar daripada tanggal "Sampai".
     setState(() {
       if (isDari) {
         _dari = picked;
@@ -340,6 +367,7 @@ class _RekapPresensiPageState extends State<RekapPresensiPage> {
     });
   }
 
+  /// Mengubah hasil rekapitulasi yang sedang tampil menjadi dokumen PDF dan membuka pratinjau cetak/unduh.
   Future<void> _exportPdf() async {
     final rekap = _hitungRekap();
     if (rekap.isEmpty) {
@@ -649,11 +677,13 @@ class _RekapPresensiPageState extends State<RekapPresensiPage> {
     );
   }
 
+  /// Helper widget dropdown untuk pilihan Mata Pelajaran dan Kelas pada form filter.
   Widget _buildDropdown({
     required String value,
     required List<String> items,
     required ValueChanged<String> onChanged,
   }) {
+    // Pastikan value selalu ada di dalam daftar items agar DropdownButton tidak melempar assertion error.
     final validValue = items.contains(value) ? value : items.first;
 
     return DropdownButtonHideUnderline(
@@ -694,7 +724,7 @@ class _RekapPresensiPageState extends State<RekapPresensiPage> {
       );
 }
 
-// Dialog pilihan filter waktu.
+/// Dialog popup berisi daftar opsi filter waktu (Semua Bulan, Seminggu Lalu, Rentang Waktu, dan 12 bulan terakhir).
 class _FilterDialog extends StatelessWidget {
   final String selected;
   final List<String> opsiBulan;
@@ -734,6 +764,7 @@ class _FilterDialog extends StatelessWidget {
     );
   }
 
+  /// Satu baris opsi radio di dalam dialog filter waktu; mengembalikan [value] saat ditekan.
   Widget _opsi(
     BuildContext context,
     String label,
@@ -781,7 +812,7 @@ class _FilterDialog extends StatelessWidget {
   }
 }
 
-// Field tanggal kecil (Dari / Sampai).
+/// Tombol pemilih tanggal ringkas untuk rentang "Dari" dan "Sampai".
 class _DateField extends StatelessWidget {
   final String label;
   final String value;
@@ -851,7 +882,7 @@ class _DateField extends StatelessWidget {
   }
 }
 
-// Input putih dengan bayangan.
+/// Kontainer input putih bersudut membulat dengan bayangan halus untuk seluruh dropdown filter.
 class _InputSurface extends StatelessWidget {
   final Widget child;
 
@@ -877,7 +908,7 @@ class _InputSurface extends StatelessWidget {
   }
 }
 
-// Baris presensi per siswa / guru.
+/// Baris tampilan hasil rekapitulasi per guru/siswa (nama, badge kelas, mapel, serta badge Hadir & Pulang).
 class _PresensiRow extends StatelessWidget {
   final _RekapSiswa data;
 
@@ -941,6 +972,7 @@ class _PresensiRow extends StatelessWidget {
     );
   }
 
+  /// Badge berwarna untuk menampilkan jumlah hitungan Hadir (hijau) atau Pulang (biru).
   Widget _statusBadge(String label, int count, Color color, Color bgColor) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -960,7 +992,7 @@ class _PresensiRow extends StatelessWidget {
   }
 }
 
-// Model data catatan presensi harian.
+/// Model internal untuk menyimpan satu catatan presensi harian mentah sebelum direkap.
 class _CatatanPresensi {
   final String nama;
   final String mapel;
@@ -977,7 +1009,7 @@ class _CatatanPresensi {
   });
 }
 
-// Hasil rekapitulasi kehadiran.
+/// Model internal hasil akumulasi jumlah kehadiran (hadir) dan kepulangan (pulang) per nama.
 class _RekapSiswa {
   final String nama;
   final String mapel;

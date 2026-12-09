@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
-import '../admin/admin_home_page.dart';
-import '../siswa/siswa_home_page.dart';
-import '../guru/guru_home_page.dart';
-import '../../services/auth_service.dart';
-import 'reset_password_page.dart';
+import 'package:flutter/material.dart'; // Komponen dasar UI Flutter (Scaffold, TextField, ElevatedButton, dll).
+import '../admin/admin_home_page.dart'; // Halaman beranda khusus role Admin setelah berhasil login.
+import '../siswa/siswa_home_page.dart'; // Halaman beranda khusus role Siswa setelah berhasil login.
+import '../guru/guru_home_page.dart'; // Halaman beranda khusus role Guru setelah berhasil login.
+import '../../services/auth_service.dart'; // Layanan autentikasi yang terhubung ke REST API /auth/login.
+import 'reset_password_page.dart'; // Halaman lupa/reset password saat pengguna tidak ingat kata sandi.
 
+/// Halaman Login utama aplikasi Madrasahku untuk semua role (Admin, Guru, Siswa).
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -12,37 +13,52 @@ class LoginPage extends StatefulWidget {
   State<LoginPage> createState() => _LoginPageState();
 }
 
+/// Menyimpan state input form, status visibilitas password, proses loading, dan alur login.
 class _LoginPageState extends State<LoginPage> {
+  // Controller untuk mengambil teks username/email yang diketik pengguna.
   final _emailController = TextEditingController();
+  // Controller untuk mengambil teks password yang diketik pengguna.
   final _passwordController = TextEditingController();
 
+  // Menentukan apakah teks password disembunyikan (true) atau ditampilkan (false).
   bool _obscurePassword = true;
+  // Menandakan proses request login ke server sedang berlangsung agar tombol tidak ditekan ganda.
   bool _isLoading = false;
 
+  /// Menampilkan pesan singkat (error atau info) menggunakan SnackBar di bagian bawah layar.
   void _showMessage(String message) {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  /// Memvalidasi input, memanggil API login, lalu mengarahkan pengguna ke halaman sesuai role-nya.
   Future<void> _login() async {
+    // Ambil input email/username lalu rapikan spasi dan ubah ke huruf kecil agar konsisten.
     final email = _emailController.text.trim().toLowerCase();
     final password = _passwordController.text;
 
+    // Validasi awal di sisi client: pastikan kedua kolom tidak kosong sebelum kirim ke server.
     if (email.isEmpty || password.isEmpty) {
       _showMessage('Username/email dan password wajib diisi.');
       return;
     }
 
+    // Aktifkan indikator loading di tombol Masuk.
     setState(() => _isLoading = true);
 
+    // Beri jeda singkat untuk transisi UX sebelum memanggil service.
     await Future.delayed(const Duration(milliseconds: 400));
 
+    // Pastikan widget masih terpasang di widget tree sebelum akses context atau state.
     if (!mounted) return;
 
+    // Panggil singleton AuthService untuk mengirim kredensial ke endpoint /auth/login.
     final authService = AuthService.instance;
     final success = await authService.login(email, password);
     if (!mounted) return;
+
+    // Jika login gagal (password salah / akun tidak ditemukan / jaringan bermasalah), hentikan loading dan tampilkan error.
     if (!success) {
       setState(() => _isLoading = false);
       _showMessage(
@@ -53,8 +69,11 @@ class _LoginPageState extends State<LoginPage> {
 
     if (!mounted) return;
 
+    // Login berhasil: matikan loading sebelum berpindah halaman.
     setState(() => _isLoading = false);
 
+    // Arahkan ke dashboard berbeda berdasarkan role akun yang dikembalikan oleh backend.
+    // Menggunakan pushReplacement agar pengguna tidak bisa menekan tombol Back kembali ke halaman login.
     switch (authService.currentRole) {
       case 'admin':
         Navigator.pushReplacement(
@@ -81,6 +100,7 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   void dispose() {
+    // Bebaskan resource controller saat halaman ditutup untuk mencegah kebocoran memori (memory leak).
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -88,20 +108,25 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
+    // Palet warna utama yang dipakai pada tampilan halaman login.
     const green = Color(0xFF219653);
     const darkGreen = Color(0xFF104D38);
     const muted = Color(0xFF8A9B91);
 
     return Scaffold(
       backgroundColor: Colors.white,
+      // SafeArea menjaga konten agar tidak tertutup notch, status bar, atau navigation bar.
       body: SafeArea(
+        // LayoutBuilder membaca ukuran layar tersedia agar konten tetap rata tengah dan responsif.
         child: LayoutBuilder(
           builder: (context, constraints) {
+            // SingleChildScrollView mencegah overflow saat keyboard muncul di layar kecil.
             return SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 36),
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: constraints.maxHeight),
                 child: Center(
+                  // Batasi lebar maksimum form (420px) agar tetap rapi di tablet maupun HP.
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 420),
                     child: Column(
@@ -109,7 +134,7 @@ class _LoginPageState extends State<LoginPage> {
                       children: [
                         const SizedBox(height: 60),
 
-                        // Logo aplikasi
+                        // Logo aplikasi Madrasahku dengan ikon cadangan jika asset gagal dimuat.
                         Image.asset(
                           'assets/image/LOGO_MTS.png',
                           height: 145,
@@ -125,7 +150,7 @@ class _LoginPageState extends State<LoginPage> {
 
                         const SizedBox(height: 12),
 
-                        // Nama aplikasi
+                        // Judul nama aplikasi
                         const Text(
                           'Madrasahku',
                           textAlign: TextAlign.center,
@@ -138,6 +163,7 @@ class _LoginPageState extends State<LoginPage> {
 
                         const SizedBox(height: 4),
 
+                        // Subjudul identitas madrasah
                         const Text(
                           'MTs Al-Huda Gondang',
                           textAlign: TextAlign.center,
@@ -146,7 +172,7 @@ class _LoginPageState extends State<LoginPage> {
 
                         const SizedBox(height: 45),
 
-                        // Sambutan
+                        // Teks sambutan
                         const Text(
                           'Selamat datang',
                           style: TextStyle(
@@ -170,7 +196,7 @@ class _LoginPageState extends State<LoginPage> {
 
                         const SizedBox(height: 30),
 
-                        // Input email
+                        // Kolom input username atau email
                         _buildInput(
                           controller: _emailController,
                           hint: 'Username / Email',
@@ -179,7 +205,7 @@ class _LoginPageState extends State<LoginPage> {
 
                         const SizedBox(height: 22),
 
-                        // Input password
+                        // Kolom input password dengan tombol ikon mata (tampil/sembunyikan password)
                         _buildInput(
                           controller: _passwordController,
                           hint: 'Password',
@@ -199,10 +225,11 @@ class _LoginPageState extends State<LoginPage> {
                               size: 20,
                             ),
                           ),
+                          // Tekan Enter/Done di keyboard langsung memicu proses login.
                           onSubmitted: (_) => _login(),
                         ),
 
-                        // Lupa password
+                        // Tautan menuju halaman Reset Password
                         Align(
                           alignment: Alignment.centerRight,
                           child: TextButton(
@@ -226,7 +253,7 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                         const SizedBox(height: 8),
 
-                        // Tombol masuk
+                        // Tombol Masuk (nonaktif saat _isLoading bernilai true)
                         SizedBox(
                           height: 52,
                           child: ElevatedButton(
@@ -261,7 +288,7 @@ class _LoginPageState extends State<LoginPage> {
 
                         const SizedBox(height: 16),
 
-                        // Pendaftaran akun
+                        // Informasi pendaftaran akun (akun dikelola oleh Admin)
                         Wrap(
                           alignment: WrapAlignment.center,
                           children: [
@@ -305,7 +332,7 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
-  // Widget untuk input email dan password
+  /// Helper widget untuk membuat kotak input (email & password) dengan bayangan lembut dan border fokus hijau.
   Widget _buildInput({
     required TextEditingController controller,
     required String hint,

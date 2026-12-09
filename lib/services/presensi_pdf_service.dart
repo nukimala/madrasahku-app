@@ -1,8 +1,9 @@
 import 'package:flutter/services.dart';
-import 'package:pdf/pdf.dart';
-import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
+import 'package:pdf/pdf.dart'; // Menyediakan format halaman (A4), warna PDF, dan tipe layout dasar.
+import 'package:pdf/widgets.dart' as pw; // Komponen penyusun dokumen PDF (Text, Table, Container, MultiPage).
+import 'package:printing/printing.dart'; // Plugin untuk menampilkan pratinjau cetak/simpan PDF dan memuat font Google.
 
+/// Model data satu baris rekapitulasi presensi yang akan dicetak ke dalam tabel PDF.
 class RekapItemPdf {
   final String nama;
   final String mapel;
@@ -19,21 +20,28 @@ class RekapItemPdf {
   });
 }
 
+/// Service untuk menghasilkan dokumen laporan rekapitulasi presensi resmi MTs Al-Huda Gondang dalam format PDF.
 class PresensiPdfService {
+  /// Membuat dokumen PDF A4 berisi kop surat madrasah, informasi filter, tabel presensi, ringkasan total,
+  /// serta blok tanda tangan Kepala Madrasah dan Admin, lalu membukanya via [Printing.layoutPdf].
   static Future<void> exportPdf({
     required String periode,
     required String mapel,
     required String kelas,
     required List<RekapItemPdf> items,
   }) async {
+    // Inisialisasi objek dokumen PDF baru.
     final doc = pw.Document();
 
+    // Muat font OpenSans (regular dan bold) agar seluruh teks di PDF tampil rapi.
     final fontRegular = await PdfGoogleFonts.openSansRegular();
     final fontBold = await PdfGoogleFonts.openSansBold();
 
+    // Catat waktu pencetakan laporan dalam format dd/MM/yyyy HH:mm WIB.
     final now = DateTime.now();
     final tglCetak = '${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year} ${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')} WIB';
 
+    // Hitung akumulasi total kehadiran dan kepulangan dari seluruh baris data.
     int totalHadir = 0;
     int totalPulang = 0;
     for (final item in items) {
@@ -41,6 +49,7 @@ class PresensiPdfService {
       totalPulang += item.pulang;
     }
 
+    // Tambahkan MultiPage agar tabel otomatis terbagi ke beberapa halaman jika datanya panjang.
     doc.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
@@ -49,6 +58,7 @@ class PresensiPdfService {
           base: fontRegular,
           bold: fontBold,
         ),
+        // Kop surat madrasah dan ringkasan filter yang tampil di bagian atas setiap halaman.
         header: (context) => pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.center,
           children: [
@@ -77,6 +87,7 @@ class PresensiPdfService {
               style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold, decoration: pw.TextDecoration.underline),
             ),
             pw.SizedBox(height: 12),
+            // Kotak metadata filter (periode, mapel, kelas, dan tanggal cetak)
             pw.Container(
               padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: pw.BoxDecoration(
@@ -97,6 +108,7 @@ class PresensiPdfService {
             pw.SizedBox(height: 14),
           ],
         ),
+        // Footer halaman berisi nama sistem dan nomor halaman dinamis.
         footer: (context) => pw.Row(
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           children: [
@@ -111,6 +123,7 @@ class PresensiPdfService {
           ],
         ),
         build: (context) => [
+          // Tabel utama rekapitulasi presensi
           pw.TableHelper.fromTextArray(
             headers: ['No', 'Nama Guru / Siswa', 'Mata Pelajaran', 'Kelas', 'Hadir', 'Pulang'],
             data: List.generate(items.length, (index) {
@@ -137,7 +150,7 @@ class PresensiPdfService {
             cellPadding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 6),
           ),
           pw.SizedBox(height: 12),
-          // Total Box
+          // Kotak ringkasan total entri, total kehadiran, dan total kepulangan
           pw.Container(
             padding: const pw.EdgeInsets.all(10),
             decoration: pw.BoxDecoration(
@@ -155,7 +168,7 @@ class PresensiPdfService {
             ),
           ),
           pw.SizedBox(height: 30),
-          // Tanda Tangan
+          // Area tanda tangan Kepala Madrasah (kiri) dan Admin Madrasah (kanan)
           pw.Row(
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             children: [
@@ -185,12 +198,14 @@ class PresensiPdfService {
       ),
     );
 
+    // Tampilkan dialog sistem untuk pratinjau, cetak, atau simpan file PDF ke perangkat.
     await Printing.layoutPdf(
       onLayout: (PdfPageFormat format) async => doc.save(),
       name: 'Rekap_Presensi_${periode.replaceAll(' ', '_')}.pdf',
     );
   }
 
+  /// Mengubah nomor bulan (1-12) menjadi nama bulan bahasa Indonesia untuk tanggal tanda tangan.
   static String _getNamaBulan(int month) {
     const list = [
       'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',

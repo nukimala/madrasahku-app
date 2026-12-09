@@ -1,11 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // Komponen dasar UI Flutter.
 
-import '../../../models/siswa_model.dart';
-import '../../../services/siswa_service.dart';
-import '../../../utilis/app_colors.dart';
-import '../../../utilis/app_text_style.dart';
-import 'tambah_siswa_page.dart';
+import '../../../models/siswa_model.dart'; // Model data SiswaItem untuk setiap record siswa.
+import '../../../services/siswa_service.dart'; // Service API untuk operasi CRUD siswa.
+import '../../../utilis/app_colors.dart'; // Palet warna standar aplikasi.
+import '../../../utilis/app_text_style.dart'; // Gaya teks standar aplikasi.
+import 'tambah_siswa_page.dart'; // Halaman form tambah dan edit data siswa.
 
+/// Halaman Data Siswa (Role Admin) untuk menampilkan, mencari, menambah, mengubah, dan menghapus siswa.
 class DataSiswaPage extends StatefulWidget {
   const DataSiswaPage({super.key});
 
@@ -13,27 +14,37 @@ class DataSiswaPage extends StatefulWidget {
   State<DataSiswaPage> createState() => _DataSiswaPageState();
 }
 
+/// Mengelola state daftar siswa, kata kunci pencarian, status loading, dan error API.
 class _DataSiswaPageState extends State<DataSiswaPage> {
+  // Controller kolom input pencarian siswa.
   final TextEditingController _searchController = TextEditingController();
+  // Service untuk mengambil dan memodifikasi data siswa di server.
   final SiswaService _siswaService = SiswaService();
 
+  // Kata kunci pencarian aktif.
   String _keyword = '';
+  // Daftar seluruh siswa yang berhasil diambil dari server.
   List<SiswaItem> _siswaList = [];
+  // Penanda apakah data masih dimuat dari backend.
   bool _isLoading = true;
+  // Pesan error jika pengambilan data gagal.
   String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
+    // Ambil daftar siswa dari API saat halaman pertama kali dibuat.
     _fetchSiswaList();
   }
 
   @override
   void dispose() {
+    // Bebaskan controller saat halaman ditutup agar tidak terjadi memory leak.
     _searchController.dispose();
     super.dispose();
   }
 
+  /// Mengambil daftar seluruh siswa dari endpoint GET /siswa.
   Future<void> _fetchSiswaList() async {
     setState(() {
       _isLoading = true;
@@ -56,6 +67,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
     }
   }
 
+  /// Menyaring daftar siswa berdasarkan nama, kelas, atau NIS secara case-insensitive.
   List<SiswaItem> get _filtered => _siswaList
       .where((s) =>
           s.nama.toLowerCase().contains(_keyword.toLowerCase()) ||
@@ -63,6 +75,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
           s.nis.toLowerCase().contains(_keyword.toLowerCase()))
       .toList();
 
+  /// Membuka form Tambah Siswa, lalu mengirim data hasil input ke API POST /siswa.
   Future<void> _openTambah() async {
     final siswa = await Navigator.push<SiswaItem>(
       context,
@@ -83,6 +96,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Data siswa berhasil ditambahkan')),
       );
+      // Muat ulang data siswa dari server setelah berhasil ditambah.
       _fetchSiswaList();
     } catch (e) {
       if (!mounted) return;
@@ -95,6 +109,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
     }
   }
 
+  /// Membuka form dalam mode Edit untuk mengubah data [siswa], lalu mengirim pembaruan ke API PUT /siswa/{id}.
   Future<void> _openEdit(SiswaItem siswa) async {
     final updatedSiswa = await Navigator.push<SiswaItem>(
       context,
@@ -103,6 +118,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
 
     if (!mounted || updatedSiswa == null) return;
 
+    // Pastikan ID siswa tersedia sebelum memanggil endpoint update.
     final id = siswa.id ?? updatedSiswa.id;
     if (id == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -138,6 +154,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
     }
   }
 
+  /// Menampilkan dialog konfirmasi penghapusan siswa sebelum memanggil endpoint DELETE /siswa/{id}.
   void _confirmDelete(SiswaItem siswa) {
     showDialog(
       context: context,
@@ -158,6 +175,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
           TextButton(
             onPressed: () async {
               Navigator.pop(ctx);
+              // Jika tidak ada ID server, hapus dari list lokal saja.
               if (siswa.id == null) {
                 setState(() => _siswaList.remove(siswa));
                 return;
@@ -198,6 +216,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
 
   @override
   Widget build(BuildContext context) {
+    // Dapatkan daftar siswa sesuai filter pencarian saat ini.
     final data = _filtered;
 
     return Scaffold(
@@ -220,6 +239,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
           'Data Siswa',
           style: AppTextStyle.headingSmall.copyWith(fontSize: 20),
         ),
+        // Tombol "+ Tambah" di kanan AppBar untuk membuka halaman tambah siswa.
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 20),
@@ -252,7 +272,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
         child: Column(
           children: [
-            // Search
+            // Kolom pencarian siswa (nama, kelas, atau NIS).
             Container(
               height: 54,
               decoration: _cardDecoration(radius: 12),
@@ -276,7 +296,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
             ),
             const SizedBox(height: 24),
 
-            // Content
+            // Daftar konten utama yang menyesuaikan state loading, error, kosong, atau terisi.
             Expanded(
               child: _buildContent(data),
             ),
@@ -286,6 +306,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
     );
   }
 
+  /// Membangun tampilan konten berdasarkan state: loading, error, kosong, atau daftar kartu siswa.
   Widget _buildContent(List<SiswaItem> data) {
     if (_isLoading) {
       return const Center(
@@ -323,6 +344,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
       );
     }
 
+    // State kosong tetap dibungkus RefreshIndicator & ListView agar admin bisa tarik layar untuk refresh.
     if (data.isEmpty) {
       return RefreshIndicator(
         onRefresh: _fetchSiswaList,
@@ -348,6 +370,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
       );
     }
 
+    // List kartu siswa dengan pull-to-refresh.
     return RefreshIndicator(
       onRefresh: _fetchSiswaList,
       child: ListView.separated(
@@ -368,6 +391,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
   }
 }
 
+/// Dekorasi kartu putih dengan bayangan lembut yang dipakai pada search bar dan kartu siswa.
 BoxDecoration _cardDecoration({double radius = 14}) {
   return BoxDecoration(
     color: AppColors.white,
@@ -382,6 +406,7 @@ BoxDecoration _cardDecoration({double radius = 14}) {
   );
 }
 
+/// Widget kartu untuk menampilkan ringkasan satu siswa (nama, kelas, NIS, status aktif, & menu aksi).
 class _SiswaCard extends StatelessWidget {
   final SiswaItem siswa;
   final VoidCallback onEdit;
@@ -400,6 +425,7 @@ class _SiswaCard extends StatelessWidget {
       decoration: _cardDecoration(),
       child: Row(
         children: [
+          // Avatar placeholder siswa
           Container(
             width: 52,
             height: 52,
@@ -410,6 +436,7 @@ class _SiswaCard extends StatelessWidget {
             child: const Icon(Icons.person, size: 36, color: Color(0xFF374151)),
           ),
           const SizedBox(width: 14),
+          // Informasi nama, kelas, dan NIS siswa
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -421,6 +448,7 @@ class _SiswaCard extends StatelessWidget {
                   style: AppTextStyle.headingSmall.copyWith(fontSize: 17),
                 ),
                 const SizedBox(height: 3),
+                // Cegah penulisan ganda seperti "Kelas Kelas 7A".
                 Text(
                   siswa.kelas.isNotEmpty
                       ? (siswa.kelas.toLowerCase().startsWith('kelas') ? siswa.kelas : 'Kelas ${siswa.kelas}')
@@ -445,6 +473,7 @@ class _SiswaCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
+          // Badge status Aktif / Nonaktif
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
             decoration: BoxDecoration(
@@ -462,6 +491,7 @@ class _SiswaCard extends StatelessWidget {
               ),
             ),
           ),
+          // Menu titik tiga (PopupMenuButton) untuk memilih Edit atau Hapus siswa
           PopupMenuButton<String>(
             color: AppColors.white,
             padding: const EdgeInsets.all(4),

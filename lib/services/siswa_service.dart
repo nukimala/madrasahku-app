@@ -1,6 +1,7 @@
-import '../models/siswa_model.dart';
-import 'api_client.dart';
+import '../models/siswa_model.dart'; // Model data SiswaItem untuk konversi JSON <-> objek Dart.
+import 'api_client.dart'; // HTTP client terpusat untuk komunikasi dengan backend.
 
+/// Model pilihan kelas (ID, nama, dan tingkat) yang dipakai pada dropdown form siswa & filter rekap.
 class KelasOption {
   final int id;
   final String name;
@@ -12,6 +13,7 @@ class KelasOption {
     required this.level,
   });
 
+  /// Mengubah data JSON kelas dari API menjadi objek [KelasOption].
   factory KelasOption.fromJson(Map<String, dynamic> j) {
     final namaKelas = (j['nama_kelas'] ?? '').toString().trim();
     final name = (j['name'] ?? '').toString().trim();
@@ -19,6 +21,7 @@ class KelasOption {
       id: j['id'] is int
           ? j['id'] as int
           : int.tryParse(j['id']?.toString() ?? '') ?? 0,
+      // Gunakan 'nama_kelas' jika tersedia, jika kosong pakai 'name'.
       name: namaKelas.isNotEmpty ? namaKelas : name,
       level: j['level'] is int
           ? j['level'] as int
@@ -27,7 +30,10 @@ class KelasOption {
   }
 }
 
+/// Layanan CRUD Data Siswa dan pengambilan daftar kelas dari REST API.
 class SiswaService {
+  /// Mengambil seluruh daftar siswa dari endpoint GET /siswa.
+  /// Mendukung filter opsional berdasarkan kata kunci [keyword] atau [kelasId].
   Future<List<SiswaItem>> fetchAll({String? keyword, int? kelasId}) async {
     final queryParams = <String, String>{};
     if (keyword != null && keyword.trim().isNotEmpty) {
@@ -37,6 +43,7 @@ class SiswaService {
       queryParams['kelas_id'] = kelasId.toString();
     }
 
+    // Kirim request GET ke /siswa.
     final res = await ApiClient.instance.get(
       '/siswa',
       queryParams: queryParams.isNotEmpty ? queryParams : null,
@@ -46,6 +53,7 @@ class SiswaService {
       throw Exception(res.errorMessage ?? 'Gagal memuat data siswa');
     }
 
+    // Parsing daftar siswa baik dari List langsung maupun dari key 'siswa'.
     final data = res.data;
     if (data is List) {
       return data
@@ -59,6 +67,7 @@ class SiswaService {
     return [];
   }
 
+  /// Menambahkan data siswa baru ke server melalui endpoint POST /siswa.
   Future<SiswaItem> create(SiswaItem s) async {
     final res = await ApiClient.instance.post('/siswa', body: s.toJson());
     if (!res.success) {
@@ -70,6 +79,7 @@ class SiswaService {
     return s;
   }
 
+  /// Memperbarui data siswa berdasarkan [id] melalui endpoint PUT /siswa/{id}.
   Future<SiswaItem> update(int id, SiswaItem s) async {
     final res = await ApiClient.instance.put('/siswa/$id', body: s.toJson());
     if (!res.success) {
@@ -81,6 +91,7 @@ class SiswaService {
     return s;
   }
 
+  /// Menghapus data siswa berdasarkan [id] melalui endpoint DELETE /siswa/{id}.
   Future<void> delete(int id) async {
     final res = await ApiClient.instance.delete('/siswa/$id');
     if (!res.success) {
@@ -88,6 +99,7 @@ class SiswaService {
     }
   }
 
+  /// Mengambil daftar kelas aktif dari endpoint GET /kelas untuk mengisi dropdown kelas.
   Future<List<KelasOption>> fetchKelas() async {
     final res = await ApiClient.instance.get('/kelas');
     if (!res.success) {
