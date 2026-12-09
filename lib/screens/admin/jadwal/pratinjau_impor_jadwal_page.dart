@@ -44,10 +44,12 @@ class _PratinjauImporJadwalPageState extends State<PratinjauImporJadwalPage> {
           'jadwal dari file ini.',
         ),
         actions: [
+          // Tutup dialog tanpa melanjutkan proses impor.
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text('Batal'),
           ),
+          // Setujui penggantian jadwal pada periode yang ditampilkan.
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
             child: const Text('Ganti jadwal'),
@@ -114,6 +116,7 @@ class _PratinjauImporJadwalPageState extends State<PratinjauImporJadwalPage> {
                     Expanded(
                       // Ringkasan banyak jadwal yang berhasil dibaca.
                       child: _SummaryCard(
+                        // Ubah jumlah menjadi teks untuk ditampilkan pada kartu.
                         value: '${widget.hasil.jadwal.length}',
                         label: 'Jadwal terbaca',
                         icon: Icons.event_note_outlined,
@@ -124,6 +127,7 @@ class _PratinjauImporJadwalPageState extends State<PratinjauImporJadwalPage> {
                     Expanded(
                       // Ringkasan jumlah catatan yang perlu ditinjau.
                       child: _SummaryCard(
+                        // Tampilkan jumlah catatan hasil pemeriksaan file.
                         value: '${widget.hasil.catatan.length}',
                         label: 'Perlu ditinjau',
                         icon: Icons.info_outline,
@@ -137,6 +141,7 @@ class _PratinjauImporJadwalPageState extends State<PratinjauImporJadwalPage> {
                 const SizedBox(height: 16),
                 // Jelaskan periode yang akan diganti saat impor dikonfirmasi.
                 Container(
+                  // Beri jarak isi dan latar kartu untuk informasi periode.
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: AppColors.white,
@@ -183,6 +188,7 @@ class _PratinjauImporJadwalPageState extends State<PratinjauImporJadwalPage> {
                   // Beri tahu jika masih ada catatan di luar batas tampilan.
                   if (widget.hasil.catatan.length > 30)
                     Padding(
+                      // Beri jarak sebelum keterangan catatan yang tidak ditampilkan.
                       padding: const EdgeInsets.only(top: 6),
                       child: Text(
                         'Dan ${widget.hasil.catatan.length - 30} catatan lainnya.',
@@ -205,6 +211,7 @@ class _PratinjauImporJadwalPageState extends State<PratinjauImporJadwalPage> {
                 // Beri tahu jika jumlah jadwal melebihi contoh yang ditampilkan.
                 if (widget.hasil.jadwal.length > 8)
                   Padding(
+                    // Jarakkan keterangan jumlah jadwal dari kartu contoh.
                     padding: const EdgeInsets.only(top: 8),
                     child: Text(
                       'Menampilkan 8 dari ${widget.hasil.jadwal.length} jadwal.',
@@ -269,6 +276,7 @@ class _FileCard extends StatelessWidget {
   @override
   // Tampilkan ikon, nama file, dan nama lembar kerja.
   Widget build(BuildContext context) => Container(
+    // Atur ruang isi serta bentuk kartu file.
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
       color: AppColors.white,
@@ -333,6 +341,7 @@ class _SummaryCard extends StatelessWidget {
   @override
   // Tampilkan ikon dan teks ringkasan dalam kartu.
   Widget build(BuildContext context) => Container(
+    // Gunakan latar putih dan ruang dalam yang seimbang.
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
       color: AppColors.white,
@@ -398,6 +407,7 @@ class _PreviewScheduleCard extends StatelessWidget {
   @override
   // Tampilkan hari, waktu, mata pelajaran, guru, dan kelas jika tersedia.
   Widget build(BuildContext context) => Container(
+    // Pisahkan kartu contoh dan beri ruang di sekeliling isinya.
     margin: const EdgeInsets.only(bottom: 8),
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
