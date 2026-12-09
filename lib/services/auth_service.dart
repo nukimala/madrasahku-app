@@ -161,7 +161,8 @@ class AuthService {
     }
   }
 
-  /// Ambil profil detail pengguna dari /me
+  /// Ambil profil detail user login dari API `GET /me`.
+  /// Dipanggil saat login selesai dan saat halaman profil dibuka agar data terbaru tampil.
   Future<bool> fetchMe() async {
     try {
       // Minta detail pengguna yang sedang login.
@@ -212,7 +213,9 @@ class AuthService {
     return false;
   }
 
-  /// Mengirim perubahan profil ke server dan memperbarui cache pengguna.
+  /// Kirim perubahan profil ke API `PUT /me`.
+  /// Dipanggil dari `ProfilGuruPage._editProfil()` setelah form edit divalidasi.
+  /// Catatan: saat ini pemanggilan dari profil guru mengirim email & alamat.
   Future<bool> updateProfile({
     String? name,
     String? username,
@@ -372,7 +375,8 @@ class AuthService {
     return null;
   }
 
-  /// Ubah password akun yang sedang login ke database server
+  /// Ubah password akun login via `POST /auth/change-password`.
+  /// Dipanggil dari dialog "Ubah Password" di `ProfilGuruPage`.
   Future<Map<String, dynamic>> changePassword({
     required String currentPassword,
     required String newPassword,

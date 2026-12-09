@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import '../../../utilis/app_colors.dart';
 import '../../../utilis/app_text_style.dart';
 
-// =====================================================
-// HALAMAN EDIT PROFIL GURU
-// =====================================================
-
+/// Form edit profil yang dibuka dari `ProfilGuruPage`.
+/// Yang bisa diedit di form: Nama, Email, Alamat.
+/// NIP / mata pelajaran / wali kelas hanya ditampilkan sebagai info (diubah admin).
+/// Saat simpan: validasi form -> kirim balik data lewat `Navigator.pop(...)`.
 class EditProfilGuruPage extends StatefulWidget {
   final ProfilGuruData profile;
 
@@ -31,7 +31,7 @@ class _EditProfilGuruPageState
   @override
   void initState() {
     super.initState();
-
+    // Isi form dengan data profil awal yang dikirim dari ProfilGuruPage.
     _namaController = TextEditingController(
       text: widget.profile.nama,
     );
@@ -90,6 +90,9 @@ class _EditProfilGuruPageState
   // SIMPAN PERUBAHAN
   // =====================================================
 
+  /// - Jalankan validasi semua field.
+  /// - Jika valid, buat object `ProfilGuruData` baru lalu kembalikan ke halaman profil.
+  /// Penyimpanan ke server dilakukan di `ProfilGuruPage._editProfil()`.
   void _save() {
     if (!_formKey.currentState!.validate()) return;
 
@@ -394,10 +397,12 @@ class _ProfileField extends StatelessWidget {
   }
 }
 
-// =====================================================
-// MODEL DATA PROFIL GURU
-// =====================================================
-
+/// =====================================================
+/// MODEL DATA FORM PROFIL GURU (dipakai saat navigasi edit profil)
+/// =====================================================
+/// Objek ini dipakai untuk:
+/// - mengirim data awal ke `EditProfilGuruPage`
+/// - menerima hasil edit balik ke `ProfilGuruPage`
 class ProfilGuruData {
   const ProfilGuruData({
     required this.nama,

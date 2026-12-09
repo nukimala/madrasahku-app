@@ -1,3 +1,5 @@
+/// Daftar status presensi yang didukung aplikasi.
+/// Dipakai untuk menentukan label badge, warna, dan aturan scan.
 enum StatusPresensi {
   belumPresensi,
   tepatWaktu,
@@ -8,7 +10,7 @@ enum StatusPresensi {
   alpa,
 }
 
-/// Label dan kategori status presensi yang dipakai di tampilan.
+/// Label/kategori status untuk kebutuhan tampilan dan validasi.
 extension StatusPresensiInfo on StatusPresensi {
   String get label => switch (this) {
     StatusPresensi.belumPresensi => 'Belum Presensi',
@@ -31,9 +33,11 @@ extension StatusPresensiInfo on StatusPresensi {
       this == StatusPresensi.tepatWaktu || this == StatusPresensi.terlambat;
 }
 
+/// Jenis scan presensi: scan pertama = datang, scan berikutnya = pulang.
 enum JenisScan { datang, pulang }
 
-/// Satu kali scan QR (bukti untuk audit).
+/// Log satu kali scan (disimpan sebagai jejak/bukti scan).
+/// Berisi waktu dan koordinat saat scan.
 class ScanLog {
   final DateTime waktu;
   final double latitude;
@@ -48,8 +52,8 @@ class ScanLog {
   });
 }
 
-/// Satu hari = satu dokumen presensi berisi daftar scan log.
-/// Scan pertama = datang, scan terakhir (setelahnya) = pulang.
+/// Data presensi harian satu guru.
+/// `logs` menyimpan riwayat scan hari itu; `status` menyimpan status kehadiran.
 class PresensiHarian {
   final String guru;
   final DateTime tanggal;
@@ -67,7 +71,8 @@ class PresensiHarian {
   DateTime? get jamPulang => logs.length > 1 ? logs.last.waktu : null;
 }
 
-/// Hasil pengecekan lokasi.
+/// Hasil validasi lokasi GPS/geofence.
+/// Dipakai oleh halaman konfirmasi untuk menampilkan jarak & alasan gagal/valid.
 class HasilLokasi {
   final bool valid;
   final String pesan;
@@ -87,7 +92,7 @@ class HasilLokasi {
       HasilLokasi(valid: false, pesan: pesan, jarakMeter: jarakMeter);
 }
 
-/// Hasil menyimpan presensi.
+/// Hasil proses simpan presensi ke server (sukses/gagal + pesan + jenis scan).
 class HasilSimpan {
   final bool berhasil;
   final String pesan;

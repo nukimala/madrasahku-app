@@ -7,10 +7,9 @@ import '../../auth/login_page.dart';
 import '../jadwal/jadwal_guru_page.dart';
 import 'edit_profil_guru_page.dart';
 
-// =====================================================
-// HALAMAN PROFIL GURU
-// =====================================================
 
+/// HALAMAN PROFIL GURU
+/// Sumber data utama: AuthService (hasil login + fetchMe() dari API /me).
 class ProfilGuruPage extends StatefulWidget {
   const ProfilGuruPage({
     super.key,
@@ -38,12 +37,15 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
   @override
   void initState() {
     super.initState();
+    // 1) Tampilkan dulu data yang sudah ada di AuthService (cache sesi login).
     _syncFromAuth();
+    // 2) Minta data profil terbaru dari server (GET /me) agar data up-to-date.
     AuthService.instance.fetchMe().then((_) {
       if (mounted) _syncFromAuth();
     });
   }
 
+  /// Sinkronkan field tampilan profil dari data user yang ada di AuthService.
   void _syncFromAuth() {
     final auth = AuthService.instance;
     setState(() {
@@ -80,6 +82,10 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
   // EDIT PROFIL
   // =====================================================
 
+  /// 1. Buka form EditProfilGuruPage sambil mengirim data profil saat ini.
+  /// 2. Tunggu hasil balik dari form (Navigator.pop mengembalikan ProfilGuruData).
+  /// 3. Panggil AuthService.updateProfile() untuk simpan perubahan ke API (PUT /me).
+  /// 4. Update state lokal agar UI langsung berubah + tampilkan snackbar.
   Future<void> _editProfil() async {
     final hasil = await Navigator.push<ProfilGuruData>(
       context,
@@ -118,156 +124,12 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
   }
 
   // =====================================================
-  // UBAH PASSWORD
-  // =====================================================
-
-  Future<void> _ubahPassword() async {
-    final passwordLama = TextEditingController();
-    final passwordBaru = TextEditingController();
-    final konfirmasi = TextEditingController();
-
-    bool obscurePassword = true;
-
-    final hasil = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              backgroundColor: AppColors.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              title: Text(
-                'Ubah Password',
-                style: AppTextStyle.headingSmall,
-              ),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _PasswordField(
-                      controller: passwordLama,
-                      label: 'Password saat ini',
-                      obscureText: obscurePassword,
-                      onToggleVisibility: () {
-                        setDialogState(() {
-                          obscurePassword = !obscurePassword;
-                        });
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                    _PasswordField(
-                      controller: passwordBaru,
-                      label: 'Password baru',
-                      obscureText: obscurePassword,
-                      onToggleVisibility: () {
-                        setDialogState(() {
-                          obscurePassword = !obscurePassword;
-                        });
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                    _PasswordField(
-                      controller: konfirmasi,
-                      label: 'Konfirmasi password baru',
-                      obscureText: obscurePassword,
-                      onToggleVisibility: () {
-                        setDialogState(() {
-                          obscurePassword = !obscurePassword;
-                        });
-                      },
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext, false),
-                  child: Text(
-                    'Batal',
-                    style: AppTextStyle.label.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ),
-                ElevatedButton(
-                  onPressed: () async {
-                    if (passwordLama.text.isEmpty ||
-                        passwordBaru.text.isEmpty ||
-                        konfirmasi.text.isEmpty) {
-                      _snack('Semua kolom wajib diisi.', target: dialogContext);
-                      return;
-                    }
-
-                    if (passwordBaru.text.length < 6) {
-                      _snack(
-                        'Password baru minimal 6 karakter.',
-                        target: dialogContext,
-                      );
-                      return;
-                    }
-
-                    if (passwordBaru.text != konfirmasi.text) {
-                      _snack(
-                        'Konfirmasi password tidak sama.',
-                        target: dialogContext,
-                      );
-                      return;
-                    }
-
-                    final res = await AuthService.instance.changePassword(
-                      currentPassword: passwordLama.text,
-                      newPassword: passwordBaru.text,
-                    );
-                    if (!dialogContext.mounted) return;
-                    if (res['success'] != true) {
-                      _snack(
-                        res['message'] ?? 'Gagal mengubah password.',
-                        target: dialogContext,
-                      );
-                      return;
-                    }
-
-                    Navigator.pop(dialogContext, true);
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: AppColors.white,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 12,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  child: Text('Simpan', style: AppTextStyle.button),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-
-    passwordLama.dispose();
-    passwordBaru.dispose();
-    konfirmasi.dispose();
-
-    if (hasil == true && mounted) {
-      _snack(
-        'Validasi berhasil. Fitur ini perlu dihubungkan '
-        'ke AuthService atau backend untuk mengganti password.',
-      );
-    }
-  }
-
-  // =====================================================
   // LOGOUT
   // =====================================================
 
+  /// [FUNGSI PENTING] Logout aman:
+  /// konfirmasi user -> AuthService.logout() (hapus token/sesi + panggil API logout)
+  /// -> kembali ke LoginPage.
   Future<void> _logout() async {
     final yakin = await showDialog<bool>(
       context: context,
@@ -413,11 +275,6 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
                   icon: Icons.calendar_today_outlined,
                   label: 'Jadwal Mengajar',
                   onTap: _bukaJadwal,
-                ),
-                _SettingItem(
-                  icon: Icons.lock_outline,
-                  label: 'Ubah Password',
-                  onTap: _ubahPassword,
                 ),
                 _SettingItem(
                   icon: Icons.logout,
@@ -668,64 +525,3 @@ class _SettingItem extends StatelessWidget {
   }
 }
 
-// =====================================================
-// FIELD PASSWORD — pakai _Kotak style seperti halaman lain
-// =====================================================
-
-class _PasswordField extends StatelessWidget {
-  final TextEditingController controller;
-  final String label;
-  final bool obscureText;
-  final VoidCallback onToggleVisibility;
-
-  const _PasswordField({
-    required this.controller,
-    required this.label,
-    required this.obscureText,
-    required this.onToggleVisibility,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(10),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x1A000000),
-              blurRadius: 8,
-              offset: Offset(0, 2),
-            ),
-          ],
-        ),
-        child: TextField(
-          controller: controller,
-          obscureText: obscureText,
-          style: AppTextStyle.bodyMedium.copyWith(fontSize: 12),
-          cursorColor: AppColors.primary,
-          decoration: InputDecoration(
-            labelText: label,
-            labelStyle: AppTextStyle.bodySmall.copyWith(fontSize: 12),
-            hintStyle: AppTextStyle.hint,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 14,
-            ),
-            suffixIcon: IconButton(
-              onPressed: onToggleVisibility,
-              icon: Icon(
-                obscureText ? Icons.visibility_off : Icons.visibility,
-                color: AppColors.textHint,
-                size: 20,
-              ),
-            ),
-            border: InputBorder.none,
-          ),
-        ),
-      ),
-    );
-  }
-}

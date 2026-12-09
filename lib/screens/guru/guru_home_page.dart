@@ -80,7 +80,9 @@ class _GuruHomePageState extends State<GuruHomePage> {
     }
   }
 
-  // Membuka halaman scan presensi.
+  /// Buka halaman scan presensi guru.
+  /// Setelah kembali dari halaman scan/konfirmasi, data presensi hari ini
+  /// disinkronkan lagi agar kartu status di beranda langsung ter-update.
   Future<void> _openPresensi() async {
     await Navigator.push<void>(
       context,
@@ -106,7 +108,7 @@ class _GuruHomePageState extends State<GuruHomePage> {
         '${lokal.minute.toString().padLeft(2, '0')}';
   }
 
-  // Mengambil status presensi guru hari ini.
+  /// Menyusun teks status presensi untuk kartu di beranda
   String _teksStatusPresensi() {
     final guru = AuthService.instance.currentTeacherName ?? '';
 
@@ -128,7 +130,7 @@ class _GuruHomePageState extends State<GuruHomePage> {
         'Pulang ${_jam(presensi.jamPulang)}';
   }
 
-  // Badge keterangan status presensi hari ini.
+  /// Badge visual status presensi (ikon + warna + label) untuk kartu beranda.
   Widget _badgeKehadiran(StatusPresensi status) {
     final (IconData ikon, Color warna) = switch (status) {
       StatusPresensi.tepatWaktu => (Icons.check_circle, _green),

@@ -16,6 +16,12 @@ class _ItemCek {
   const _ItemCek(this.label, this.status);
 }
 
+/// Halaman ini menampilkan hasil validasi sebelum presensi disimpan:
+/// - identitas guru
+/// - peta + jarak posisi guru ke titik sekolah
+/// - status cek (lokasi/waktu/data)
+/// - aturan jam dari web admin
+/// Tombol simpan hanya aktif jika semua syarat valid.
 class PresensiKonfirmasiPage extends StatefulWidget {
   final HasilLokasi lokasi;
   final String qrToken;
@@ -35,6 +41,9 @@ class _PresensiKonfirmasiPageState extends State<PresensiKonfirmasiPage> {
 
   String get _guru => AuthService.instance.currentTeacherName ?? 'Guru';
 
+  /// [FUNGSI PENTING] Aksi tombol "Presensi Datang/Pulang Sekarang".
+  /// Memanggil service `simpan()` (validasi akhir + POST API check-in/out).
+  /// Jika sukses, kembali ke halaman awal (beranda guru).
   Future<void> _simpan() async {
     setState(() => _menyimpan = true);
     final hasil = await PresensiService.instance.simpan(
@@ -342,6 +351,9 @@ class _PresensiKonfirmasiPageState extends State<PresensiKonfirmasiPage> {
     );
   }
 
+  /// Widget peta lokasi presensi.
+  /// Menampilkan: peta OSM, radius sekolah (geofence), marker sekolah, marker posisi guru.
+  /// Bagian ini membantu dosen melihat bukti validasi lokasi secara visual.
   Widget _kartuLokasi(HasilLokasi lokasi) {
     final service = PresensiService.instance;
     final sekolah = LatLng(service.latitudeSekolah, service.longitudeSekolah);

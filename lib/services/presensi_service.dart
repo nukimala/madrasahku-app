@@ -4,9 +4,22 @@ import '../models/presensi_model.dart';
 import 'api_client.dart';
 import 'auth_service.dart';
 
-/// Service presensi guru yang terhubung ke REST API & database.
+
+/// File ini jadi pusat logic fitur presensi guru.
+/// Kalau dosen tanya "logika presensinya di mana?", mulai dari sini.
+/// Tanggung jawab utama:
+/// - Menyimpan konfigurasi/fallback aturan presensi (QR, radius, jam).
+/// - Sinkronisasi aturan terbaru dari web admin (`/attendance/today`).
+/// - Validasi QR (`validasiQr`).
+/// - Cek lokasi GPS + geofence sekolah (`cekLokasi` / `_cekLokasi`).
+/// - Tentukan jenis scan datang/pulang (`jenisScanBerikutnya`).
+/// - Tentukan status tepat waktu/terlambat (`statusJikaScanSekarang`).
+/// - Simpan presensi ke API check-in/check-out (`simpan`).
+/// - Sinkronkan status presensi hari ini dari server (`sinkronkanHariIni`).
+/// - Ambil riwayat/rekap presensi (`ambilRiwayatApi`, `ambilRekapAdminApi`).
 class PresensiService {
   PresensiService._();
+  // Singleton: dipakai di seluruh aplikasi lewat PresensiService.instance.
   static final PresensiService instance = PresensiService._();
 
   // ===== KONFIGURASI =====
@@ -86,11 +99,11 @@ class PresensiService {
     return '$jam.$mnt';
   }
 
-  /// Ambil seluruh aturan presensi terbaru dari pengaturan web admin.
-  ///
-  /// Server mengirimkan jam masuk, batas terlambat, jam pulang, toleransi,
-  /// koordinat, radius, dan status mobile pada `rules` di `/attendance/today`.
-  /// Bila server lama belum mengirim salah satu nilai, nilai cadangan dipakai.
+  /// [FUNGSI PENTING] Sinkronisasi aturan presensi dari web admin.
+  /// Dipanggil sebelum cek lokasi/simpan agar aplikasi memakai aturan terbaru.
+  /// Sumber data: endpoint `GET /attendance/today` (field `rules`).
+  /// Aturan yang disinkronkan: jam masuk, batas terlambat, jam pulang,
+  /// toleransi, koordinat sekolah, radius geofence, dan status mobile aktif.
   Future<bool> sinkronkanPengaturanPresensi({bool paksa = false}) async {
     if (!paksa &&
         _lokasiDisinkronPada != null &&
@@ -129,7 +142,9 @@ class PresensiService {
     return _lokasiDisinkronPada != null;
   }
 
-  /// Terapkan seluruh `rules` dari respons `/attendance/today` ke lokal.
+  /// [FUNGSI PENTING] Mapping/terapkan `rules` dari server ke variabel lokal.
+  /// Di sini aturan web admin "diterjemahkan" menjadi nilai yang dipakai app
+  /// (menit jam masuk/pulang, radius, koordinat, toleransi, mobile_enabled).
   void _terapkanPengaturanPresensi(dynamic data) {
     if (data is! Map) return;
 
@@ -240,12 +255,13 @@ class PresensiService {
     }).toList();
   }
 
+  /// Menentukan scan berikutnya: belum ada log => DATANG, sudah ada => PULANG.
   JenisScan jenisScanBerikutnya(String guru) {
     final p = hariIni(guru);
     return (p == null || p.logs.isEmpty) ? JenisScan.datang : JenisScan.pulang;
   }
 
-  /// true jika hari ini sudah datang DAN pulang (maksimal 2 scan per hari).
+  /// Cek batas harian: true jika sudah 2 scan (datang + pulang).
   bool sudahLengkap(String guru) {
     if (_abaikanBatasHarian) return false;
     final p = hariIni(guru);
@@ -282,8 +298,9 @@ class PresensiService {
         : 'Presensi pulang baru dibuka pukul ${_formatJam(_menitPulang)} WIB.';
   }
 
-  /// Status kehadiran hari ini berdasarkan jam presensi datang.
-  /// Mengembalikan `null` jika belum ada status/presensi hari ini.
+  /// Ambil status kehadiran hari ini untuk ditampilkan di UI (home/konfirmasi).
+  /// Prioritas: status non-hadir dari server/admin, lalu hitung tepat waktu/terlambat dari jam datang.
+  /// Return null jika belum ada status/presensi.
   StatusPresensi? statusKehadiran(String guru) {
     final p = hariIni(guru);
     if (p == null) return null;
@@ -320,7 +337,8 @@ class PresensiService {
     return StatusPresensi.belumPresensi;
   }
 
-  /// Status jika guru scan sekarang (dipakai untuk tampilan konfirmasi).
+  /// Hitung status jika guru melakukan scan sekarang (dipakai di halaman konfirmasi).
+  /// Jika belum ada status hari ini, ditentukan dari jam sekarang vs batas masuk.
   StatusPresensi statusJikaScanSekarang(String guru) {
     final status = statusKehadiran(guru);
     if (status != null) return status;
@@ -337,10 +355,15 @@ class PresensiService {
     return selisih >= jedaMinimal ? null : jedaMinimal - selisih;
   }
 
+  /// [FUNGSI PENTING] Validasi QR presensi.
+  /// QR dianggap valid hanya jika isinya sama persis dengan token resmi sekolah.
   bool validasiQr(String? raw) {
     return raw != null && raw.trim() == kodeQr;
   }
 
+  /// [FUNGSI PENTING] Cek lokasi guru sebelum konfirmasi/simpan presensi.
+  /// Langkahnya: sinkronkan aturan admin -> pastikan mobile presensi aktif ->
+  /// jalankan pemeriksaan GPS/geofence (`_cekLokasi`) dengan timeout aman.
   Future<HasilLokasi> cekLokasi() async {
     // Pastikan titik & radius mengikuti pengaturan terbaru dari web admin.
     await sinkronkanPengaturanPresensi();
@@ -363,6 +386,14 @@ class PresensiService {
     }
   }
 
+  /// [FUNGSI PENTING] Validasi lokasi fisik (anti kecurangan dasar).
+  /// Cek yang dilakukan:
+  /// 1) GPS/lokasi perangkat harus aktif.
+  /// 2) Izin lokasi harus diberikan.
+  /// 3) Ambil posisi GPS akurasi tinggi.
+  /// 4) Tolak fake GPS (`isMocked`).
+  /// 5) Tolak akurasi buruk (> `akurasiMaksMeter`).
+  /// 6) Hitung jarak ke titik sekolah; harus <= radius geofence.
   Future<HasilLokasi> _cekLokasi() async {
     if (!await Geolocator.isLocationServiceEnabled()) {
       return HasilLokasi.gagal(
@@ -419,7 +450,15 @@ class PresensiService {
     );
   }
 
-  /// Simpan presensi melalui API `/attendance/check-in` atau `/attendance/check-out`.
+  /// [FUNGSI PALING PENTING] Simpan presensi ke server.
+  /// Urutan validasi sebelum kirim API:
+  /// - lokasi harus valid, QR valid, sesi login/token ada
+  /// - tolak jika status hari ini non-hadir (izin/sakit/dinas/alpa)
+  /// - tolak jika sudah lengkap (datang+pulang) atau masih dalam jeda minimal
+  /// - tolak jika belum masuk jendela waktu check-in/check-out
+  /// Lalu tentukan endpoint:
+  /// - belum pernah datang => POST `/attendance/check-in`
+  /// - sudah datang        => POST `/attendance/check-out`
   Future<HasilSimpan> simpan(
     String guru,
     HasilLokasi lokasi, {
@@ -532,7 +571,10 @@ class PresensiService {
     }
   }
 
-  /// Sinkronkan status presensi hari ini dari database server ke cache lokal
+  /// [FUNGSI PENTING] Sinkronkan status presensi hari ini dari server ke cache lokal.
+  /// Dipakai saat buka home/scan agar status "sudah datang/belum pulang/non-hadir"
+  /// di aplikasi sesuai data database.
+  /// Sumber: `GET /attendance/today`.
   Future<void> sinkronkanHariIni() async {
     if (ApiClient.instance.accessToken == null) return;
     try {
@@ -595,7 +637,7 @@ class PresensiService {
     };
   }
 
-  /// Ambil riwayat presensi bulanan dari API `/attendance/history`
+  /// Ambil riwayat presensi bulanan dari API `/attendance/history` (untuk rekap guru).
   Future<List<dynamic>> ambilRiwayatApi({int? bulan, int? tahun}) async {
     final now = DateTime.now();
     final b = (bulan ?? now.month).toString().padLeft(2, '0');

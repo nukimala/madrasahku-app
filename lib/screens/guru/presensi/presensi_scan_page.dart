@@ -7,6 +7,11 @@ import '../../../utilis/app_colors.dart';
 import '../../../utilis/app_text_style.dart';
 import 'presensi_konfirmasi_page.dart';
 
+/// - membuka kamera dan membaca QR presensi,
+/// - memvalidasi QR + aturan awal (sudah lengkap/jeda),
+/// - memeriksa lokasi GPS lewat PresensiService,
+/// - jika lolos, meneruskan ke halaman konfirmasi.
+/// File ini dipanggil dari `GuruHomePage._openPresensi()`.
 class PresensiScanPage extends StatefulWidget {
   const PresensiScanPage({super.key});
 
@@ -24,6 +29,8 @@ class _PresensiScanPageState extends State<PresensiScanPage> {
   @override
   void initState() {
     super.initState();
+    // Sinkronkan status presensi hari ini saat halaman scan dibuka,
+    // supaya validasi "sudah lengkap / jeda scan" pakai data terbaru.
     PresensiService.instance.sinkronkanHariIni().then((_) {
       if (mounted) setState(() {});
     });
@@ -41,6 +48,9 @@ class _PresensiScanPageState extends State<PresensiScanPage> {
       ..showSnackBar(SnackBar(content: Text(teks)));
   }
 
+  /// Urutan: cegah double-proses -> stop kamera -> validasi QR -> cek sudah lengkap
+  /// -> cek jeda minimal -> cek lokasi GPS -> buka halaman konfirmasi.
+  /// Jika gagal/ditolak, tampilkan pesan lalu aktifkan scan lagi.
   Future<void> _proses(String? kode) async {
     if (_memproses) return;
     setState(() => _memproses = true);
