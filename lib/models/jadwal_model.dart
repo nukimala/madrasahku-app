@@ -1,13 +1,20 @@
+// Semester yang tersedia untuk jadwal pelajaran.
 enum Semester {
+  // Semester pertama tahun ajaran.
   ganjil('Ganjil'),
+  // Semester kedua tahun ajaran.
   genap('Genap');
 
+  // Label semester untuk ditampilkan di antarmuka.
   final String label;
 
+  // Pasangkan nilai semester dengan label tampilannya.
   const Semester(this.label);
 }
 
+// Hari sekolah yang dapat dipilih untuk jadwal.
 enum HariSekolah {
+  // Label hari untuk antarmuka.
   senin('Senin'),
   selasa('Selasa'),
   rabu('Rabu'),
@@ -15,26 +22,43 @@ enum HariSekolah {
   jumat('Jumat'),
   sabtu('Sabtu');
 
+  // Nama hari yang mudah dibaca pengguna.
   final String label;
 
+  // Pasangkan nilai hari dengan label tampilannya.
   const HariSekolah(this.label);
 }
 
+// Data satu jadwal pelajaran, termasuk periode, waktu, dan pengajar.
 class JadwalPelajaran {
+  // ID unik jadwal.
   final int id;
+  // Tahun ajaran tempat jadwal berlaku.
   final String tahunAjaran;
+  // Semester tempat jadwal berlaku.
   final Semester semester;
+  // Kelas terkait; null untuk jadwal yang tidak terikat pada kelas.
   final String? kelas;
+  // Hari pelaksanaan jadwal.
   final HariSekolah hari;
+  // Waktu mulai sebagai jumlah menit sejak tengah malam.
   final int? mulaiMenit;
+  // Waktu selesai sebagai jumlah menit sejak tengah malam.
   final int? selesaiMenit;
+  // Nomor jam pelajaran jika waktu spesifik tidak tersedia.
   final String? jamKe;
+  // Nama mata pelajaran.
   final String mataPelajaran;
+  // Kode mata pelajaran jika tersedia.
   final String? kodeMapel;
+  // Nama guru pengajar.
   final String guru;
+  // Kode guru jika tersedia.
   final String? kodeGuru;
+  // Nama ruang pelaksanaan jika tersedia.
   final String? ruang;
 
+  // Membuat jadwal dengan nilai wajib dan rincian opsional.
   const JadwalPelajaran({
     required this.id,
     required this.tahunAjaran,
@@ -51,19 +75,25 @@ class JadwalPelajaran {
     this.ruang,
   });
 
+  // Format waktu mulai-selesai, atau tampilkan nomor jam sebagai alternatif.
   String get tampilanWaktu {
+    // Gunakan rentang jam jika kedua batas waktu tersedia.
     if (mulaiMenit != null && selesaiMenit != null) {
       return '${formatMenit(mulaiMenit!)}–${formatMenit(selesaiMenit!)}';
     }
+    // Gunakan nomor jam jika informasi waktu tidak tersedia.
     if (jamKe != null && jamKe!.isNotEmpty) return 'Jam $jamKe';
+    // Beri keterangan jika waktu sama sekali belum diatur.
     return 'Waktu belum diatur';
   }
 
+  // Gabungkan kelas dan ruang yang tersedia menjadi keterangan lokasi.
   String get tampilanLokasi => [
     if (kelas != null && kelas!.isNotEmpty) 'Kelas $kelas',
     if (ruang != null && ruang!.isNotEmpty) ruang!,
   ].join(' · ');
 
+  /// Membuat salinan jadwal dan mempertahankan nilai yang tidak diganti.
   JadwalPelajaran copyWith({
     int? id,
     String? tahunAjaran,
@@ -79,6 +109,7 @@ class JadwalPelajaran {
     String? kodeGuru,
     String? ruang,
   }) => JadwalPelajaran(
+    // Gunakan nilai baru jika diberikan, selain itu pakai nilai saat ini.
     id: id ?? this.id,
     tahunAjaran: tahunAjaran ?? this.tahunAjaran,
     semester: semester ?? this.semester,
@@ -94,7 +125,9 @@ class JadwalPelajaran {
     ruang: ruang ?? this.ruang,
   );
 
+  /// Mengubah jadwal menjadi JSON untuk penyimpanan lokal.
   Map<String, Object?> toJson() => {
+    // Simpan enum sebagai nama agar dapat dipulihkan kembali.
     'id': id,
     'tahunAjaran': tahunAjaran,
     'semester': semester.name,
@@ -110,8 +143,10 @@ class JadwalPelajaran {
     'ruang': ruang,
   };
 
+  /// Membuat model jadwal dari JSON penyimpanan lokal.
   factory JadwalPelajaran.fromJson(Map<String, dynamic> json) =>
       JadwalPelajaran(
+        // Pulihkan field wajib dan opsional dari data tersimpan.
         id: json['id'] as int,
         tahunAjaran: json['tahunAjaran'] as String,
         semester: Semester.values.byName(json['semester'] as String),
@@ -128,8 +163,12 @@ class JadwalPelajaran {
       );
 }
 
+/// Mengubah jumlah menit sejak tengah malam menjadi format jam.menit.
 String formatMenit(int menit) {
+  // Hitung jam dan isi dengan nol agar selalu dua digit.
   final jam = (menit ~/ 60).toString().padLeft(2, '0');
+  // Hitung sisa menit dan isi dengan nol agar selalu dua digit.
   final sisaMenit = (menit % 60).toString().padLeft(2, '0');
+  // Gabungkan bagian jam dan menit.
   return '$jam.$sisaMenit';
 }

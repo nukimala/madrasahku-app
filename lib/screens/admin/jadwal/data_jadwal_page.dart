@@ -1,45 +1,63 @@
-import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart'; // Memilih berkas Excel dari perangkat.
+import 'package:flutter/material.dart'; // Menyediakan komponen UI Flutter.
 
-import '../../../models/jadwal_model.dart';
-import '../../../services/jadwal_excel_importer.dart';
-import '../../../services/jadwal_service.dart';
-import '../../../utilis/app_colors.dart';
-import '../../../utilis/app_text_style.dart';
-import 'pratinjau_impor_jadwal_page.dart';
-import 'tambah_jadwal_page.dart';
+import '../../../models/jadwal_model.dart'; // Memakai model jadwal, hari, dan semester.
+import '../../../services/jadwal_excel_importer.dart'; // Membaca dan memvalidasi isi file jadwal.
+import '../../../services/jadwal_service.dart'; // Mengambil, menyimpan, dan menghapus jadwal.
+import '../../../utilis/app_colors.dart'; // Memakai warna dari tema aplikasi.
+import '../../../utilis/app_text_style.dart'; // Memakai gaya teks dari tema aplikasi.
+import 'pratinjau_impor_jadwal_page.dart'; // Menampilkan hasil pembacaan sebelum impor.
+import 'tambah_jadwal_page.dart'; // Membuka formulir tambah atau ubah jadwal.
 
+// Pilihan tampilan jadwal yang tersedia di halaman.
 enum _TampilanJadwal { daftar, mingguan }
 
+// Halaman untuk melihat, memfilter, mengimpor, dan mengelola jadwal pelajaran.
 class DataJadwalPage extends StatefulWidget {
+  // Membuat halaman dengan key opsional dari Flutter.
   const DataJadwalPage({super.key});
 
+  // Membuat state yang mengelola pilihan dan data jadwal.
   @override
   State<DataJadwalPage> createState() => _DataJadwalPageState();
 }
 
 class _DataJadwalPageState extends State<DataJadwalPage> {
+  // Controller untuk kolom pencarian jadwal.
   final _searchController = TextEditingController();
+  // Tahun ajaran yang sedang ditampilkan.
   String _tahunAjaran = JadwalService.tahunAjaranTersedia.first;
+  // Semester yang sedang ditampilkan.
   Semester _semester = Semester.ganjil;
+  // Filter hari, null berarti semua hari.
   HariSekolah? _filterHari;
+  // Filter kelas, null berarti semua kelas.
   String? _filterKelas;
+  // Tampilan daftar atau mingguan yang sedang dipilih.
   _TampilanJadwal _tampilan = _TampilanJadwal.daftar;
+  // Menandakan proses hapus semua sedang berjalan.
   bool _isDeletingAll = false;
 
   @override
   void initState() {
+    // Jalankan inisialisasi bawaan State.
     super.initState();
+    // Sinkronkan periode aktif dengan data jadwal yang tersimpan.
     _muatJadwalApi();
   }
 
+  /// Memuat jadwal dari API dan memilih tahun ajaran yang tersedia.
   Future<void> _muatJadwalApi() async {
     try {
+      // Ambil semua jadwal yang tersimpan.
       final list = await JadwalService.instance.ambilJadwalApi();
+      // Jangan memperbarui state jika halaman sudah ditutup.
       if (!mounted) return;
       if (list.isNotEmpty) {
+        // Kumpulkan tahun ajaran yang ditemukan pada data jadwal.
         final years = list.map((e) => e.tahunAjaran).toSet();
         setState(() {
+          // Pilih tahun pertama jika tahun yang aktif tidak ada pada data.
           if (!years.contains(_tahunAjaran)) {
             _tahunAjaran = years.first;
           }
@@ -50,11 +68,15 @@ class _DataJadwalPageState extends State<DataJadwalPage> {
 
   @override
   void dispose() {
+    // Lepaskan controller pencarian saat halaman ditutup.
     _searchController.dispose();
+    // Jalankan pembersihan bawaan State.
     super.dispose();
   }
 
+  /// Membuka formulir tambah atau ubah jadwal.
   Future<void> _openForm({JadwalPelajaran? jadwal}) async {
+    // Tunggu hasil formulir; true berarti jadwal berhasil disimpan.
     final saved = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
@@ -67,12 +89,17 @@ class _DataJadwalPageState extends State<DataJadwalPage> {
         ),
       ),
     );
+    // Segarkan tampilan jika ada perubahan dan halaman masih aktif.
     if (saved == true && mounted) setState(() {});
   }
 
+  /// Memvalidasi lalu menambahkan tahun ajaran baru ke daftar.
   Future<void> _tambahTahunAjaran() async {
+    // Kunci untuk memvalidasi input pada dialog.
     final formKey = GlobalKey<FormState>();
+    // Menyimpan teks yang sedang dimasukkan pengguna.
     var inputTahunAjaran = '';
+    // Tampilkan dialog untuk meminta tahun ajaran baru.
     final tahunAjaran = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -91,24 +118,31 @@ class _DataJadwalPageState extends State<DataJadwalPage> {
             ),
             onChanged: (value) => inputTahunAjaran = value,
             validator: (value) {
+              // Hilangkan spasi sebelum memeriksa format tahun.
               final normalized = value?.trim() ?? '';
+              // Tahun ajaran harus berformat empat digit/empat digit.
               final match = RegExp(r'^(\d{4})/(\d{4})$').firstMatch(normalized);
               if (match == null) {
                 return 'Gunakan format YYYY/YYYY.';
               }
+              // Ambil tahun awal dan akhir dari hasil pencocokan format.
               final start = int.parse(match.group(1)!);
               final end = int.parse(match.group(2)!);
+              // Pastikan tahun akhir tepat satu tahun setelah tahun awal.
               if (end != start + 1) {
                 return 'Tahun harus berurutan, misalnya 2028/2029.';
               }
+              // Tolak tahun ajaran yang sudah terdaftar.
               if (JadwalService.instance.daftarTahunAjaran.contains(
                 normalized,
               )) {
                 return 'Tahun ajaran tersebut sudah tersedia.';
               }
+              // Kembalikan null jika nilai lolos seluruh pemeriksaan.
               return null;
             },
             onFieldSubmitted: (_) {
+              // Simpan dari keyboard hanya jika input valid.
               if (formKey.currentState!.validate()) {
                 Navigator.pop(dialogContext, inputTahunAjaran.trim());
               }
@@ -122,6 +156,7 @@ class _DataJadwalPageState extends State<DataJadwalPage> {
           ),
           FilledButton(
             onPressed: () {
+              // Simpan dari tombol hanya jika input valid.
               if (formKey.currentState!.validate()) {
                 Navigator.pop(dialogContext, inputTahunAjaran.trim());
               }
@@ -131,12 +166,16 @@ class _DataJadwalPageState extends State<DataJadwalPage> {
         ],
       ),
     );
+    // Berhenti jika dialog dibatalkan atau halaman sudah tidak aktif.
     if (tahunAjaran == null || !mounted) return;
 
     try {
+      // Tambahkan tahun ajaran melalui layanan.
       final added = await JadwalService.instance.tambahTahunAjaran(tahunAjaran);
+      // Jangan mengakses UI jika halaman sudah ditutup.
       if (!mounted) return;
       if (!added) {
+        // Beri tahu pengguna jika tahun sudah terdaftar.
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Tahun ajaran tersebut sudah tersedia.'),
@@ -144,18 +183,22 @@ class _DataJadwalPageState extends State<DataJadwalPage> {
         );
         return;
       }
+      // Jadikan tahun baru sebagai periode aktif.
       setState(() => _tahunAjaran = tahunAjaran);
+      // Beri tahu pengguna bahwa tahun berhasil ditambahkan.
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Tahun ajaran $tahunAjaran berhasil ditambahkan.'),
         ),
       );
     } on FormatException catch (error) {
+      // Tampilkan pesan khusus untuk format tahun yang tidak valid.
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Tahun ajaran tidak valid: ${error.message}')),
       );
     } catch (error) {
+      // Tampilkan pesan jika penyimpanan tahun mengalami kegagalan lain.
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Tahun ajaran gagal disimpan: $error')),
@@ -163,18 +206,24 @@ class _DataJadwalPageState extends State<DataJadwalPage> {
     }
   }
 
+  /// Memilih file Excel, menampilkan pratinjau, lalu mengimpor jadwal.
   Future<void> _pilihFileExcel() async {
     try {
+      // Buka pemilih berkas dan batasi pilihan ke file Excel .xlsx.
       final file = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: const ['xlsx'],
       );
+      // Berhenti jika pemilihan dibatalkan atau halaman ditutup.
       if (file == null || !mounted) return;
 
+      // Baca byte file dan ubah isinya menjadi data jadwal.
       final bytes = await file.readAsBytes();
       final parsed = JadwalExcelImporter.parse(bytes);
+      // Jangan lanjut jika halaman sudah ditutup.
       if (!mounted) return;
 
+      // Buka pratinjau agar pengguna dapat memeriksa sebelum impor.
       final imported = await Navigator.push<int>(
         context,
         MaterialPageRoute(
@@ -182,22 +231,27 @@ class _DataJadwalPageState extends State<DataJadwalPage> {
               PratinjauImporJadwalPage(hasil: parsed, namaFile: file.name),
         ),
       );
+      // Berhenti jika pratinjau dibatalkan atau halaman sudah ditutup.
       if (imported == null || !mounted) return;
+      // Perbarui periode dan hapus filter setelah impor selesai.
       setState(() {
         _tahunAjaran = parsed.tahunAjaran;
         _semester = parsed.semester;
         _filterHari = null;
         _filterKelas = null;
       });
+      // Tampilkan jumlah jadwal yang berhasil diimpor.
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('$imported jadwal berhasil diimpor.')),
       );
     } on FormatException catch (error) {
+      // Tampilkan pesan khusus jika isi atau format file tidak sesuai.
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Format file tidak sesuai: ${error.message}')),
       );
     } catch (error) {
+      // Tampilkan pesan untuk kegagalan lain saat membuka file.
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('File jadwal gagal dibuka: $error')),
@@ -205,7 +259,9 @@ class _DataJadwalPageState extends State<DataJadwalPage> {
     }
   }
 
+  /// Meminta konfirmasi lalu menghapus satu jadwal.
   Future<void> _hapusJadwal(JadwalPelajaran jadwal) async {
+    // Tampilkan rincian jadwal agar pengguna dapat memastikan pilihannya.
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -231,20 +287,27 @@ class _DataJadwalPageState extends State<DataJadwalPage> {
         ],
       ),
     );
+    // Hapus hanya jika disetujui dan halaman masih aktif.
     if (confirmed != true || !mounted) return;
 
     try {
+      // Hapus jadwal melalui layanan.
       await JadwalService.instance.hapus(jadwal.id);
+      // Segarkan halaman setelah penghapusan.
       if (mounted) setState(() {});
     } catch (error) {
+      // Jangan tampilkan notifikasi jika halaman sudah ditutup.
       if (!mounted) return;
+      // Beri tahu pengguna jika jadwal gagal dihapus.
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Jadwal gagal dihapus: $error')));
     }
   }
 
+  /// Meminta konfirmasi lalu menghapus seluruh jadwal yang tersimpan.
   Future<void> _hapusSemuaJadwal() async {
+    // Konfirmasi bahwa penghapusan mencakup semua periode.
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -268,24 +331,33 @@ class _DataJadwalPageState extends State<DataJadwalPage> {
         ],
       ),
     );
+    // Lanjutkan hanya jika pengguna menyetujui.
     if (confirmed != true || !mounted) return;
 
+    // Tampilkan status proses dan cegah tindakan berulang.
     setState(() => _isDeletingAll = true);
     try {
+      // Hapus seluruh jadwal dan ambil jumlah yang berhasil dihapus.
       final deleted = await JadwalService.instance.hapusSemua();
+      // Jangan memperbarui UI jika halaman sudah ditutup.
       if (!mounted) return;
+      // Akhiri status proses, kosongkan filter, dan hapus teks pencarian.
       setState(() {
         _isDeletingAll = false;
         _filterHari = null;
         _filterKelas = null;
         _searchController.clear();
       });
+      // Tampilkan jumlah jadwal yang sudah dihapus.
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('$deleted jadwal berhasil dihapus.')),
       );
     } catch (error) {
+      // Jangan memperbarui UI jika halaman sudah ditutup.
       if (!mounted) return;
+      // Akhiri status proses setelah terjadi kegagalan.
       setState(() => _isDeletingAll = false);
+      // Beri tahu pengguna jika penghapusan gagal.
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Jadwal gagal dihapus: $error')));
@@ -294,10 +366,12 @@ class _DataJadwalPageState extends State<DataJadwalPage> {
 
   @override
   Widget build(BuildContext context) {
+    // Ambil jadwal sesuai tahun ajaran dan semester aktif.
     final schedules = JadwalService.instance.semuaJadwal(
       tahunAjaran: _tahunAjaran,
       semester: _semester,
     );
+    // Susun daftar kelas unik yang tersedia pada jadwal periode ini.
     final classes =
         schedules
             .map((item) => item.kelas)
@@ -306,21 +380,26 @@ class _DataJadwalPageState extends State<DataJadwalPage> {
             .toSet()
             .toList()
           ..sort();
+    // Terapkan filter hari, kelas, dan teks pencarian.
     final filtered = schedules.where((item) {
       if (_filterHari != null && item.hari != _filterHari) return false;
       if (_filterKelas != null && item.kelas != _filterKelas) return false;
       final query = _searchController.text.trim().toLowerCase();
+      // Cari teks pada nama mapel, guru, kode mapel, atau nama kelas.
       return query.isEmpty ||
           item.mataPelajaran.toLowerCase().contains(query) ||
           item.guru.toLowerCase().contains(query) ||
           (item.kodeMapel?.toLowerCase().contains(query) ?? false) ||
           (item.kelas?.toLowerCase().contains(query) ?? false);
     }).toList();
+    // Hitung hari dan mata pelajaran unik untuk ringkasan.
     final days = filtered.map((item) => item.hari).toSet();
     final subjects = filtered.map((item) => item.mataPelajaran).toSet();
 
+    // Kerangka halaman dengan warna latar tema.
     return Scaffold(
       backgroundColor: AppColors.background,
+      // Bilah atas menyediakan navigasi dan tindakan jadwal.
       appBar: AppBar(
         backgroundColor: AppColors.white,
         elevation: 0,
@@ -328,27 +407,34 @@ class _DataJadwalPageState extends State<DataJadwalPage> {
         titleSpacing: 20,
         toolbarHeight: 64,
         leading: IconButton(
+          // Tampilkan ikon untuk kembali ke halaman sebelumnya.
           icon: const Icon(
             Icons.arrow_back,
             color: AppColors.textPrimary,
             size: 28,
           ),
+          // Tutup halaman jadwal.
           onPressed: () => Navigator.pop(context),
         ),
+        // Tampilkan judul halaman.
         title: Text(
           'Jadwal',
           style: AppTextStyle.headingSmall.copyWith(fontSize: 20),
         ),
         actions: [
+          // Buka alur pemilihan file Excel untuk impor jadwal.
           TextButton.icon(
             onPressed: _pilihFileExcel,
             icon: const Icon(Icons.upload_file_outlined, size: 18),
             label: const Text('Impor'),
           ),
+          // Tampilkan tombol hapus semua jika ada jadwal tersimpan.
           if (JadwalService.instance.jumlahJadwalTersimpan > 0)
             IconButton(
               tooltip: 'Hapus semua jadwal',
+              // Nonaktifkan tombol selama proses hapus semua berlangsung.
               onPressed: _isDeletingAll ? null : _hapusSemuaJadwal,
+              // Tampilkan indikator proses atau ikon hapus.
               icon: _isDeletingAll
                   ? const SizedBox.square(
                       dimension: 20,
@@ -356,6 +442,7 @@ class _DataJadwalPageState extends State<DataJadwalPage> {
                     )
                   : const Icon(Icons.delete_sweep_outlined),
             ),
+          // Buka formulir untuk menambah jadwal baru.
           IconButton(
             tooltip: 'Tambah jadwal',
             onPressed: _openForm,
@@ -364,6 +451,7 @@ class _DataJadwalPageState extends State<DataJadwalPage> {
           const SizedBox(width: 8),
         ],
       ),
+      // Susun kontrol periode, filter, ringkasan, dan daftar jadwal secara vertikal.
       body: Column(
         children: [
           // Bagian header filter & ringkasan jadwal dibuat rapi dengan jarak dan ukuran teks yang konsisten
@@ -384,17 +472,20 @@ class _DataJadwalPageState extends State<DataJadwalPage> {
                 // Pilihan periode (Tahun Ajaran & Semester)
                 Row(
                   children: [
+                    // Pilih tahun ajaran dan sediakan tombol untuk menambah tahun.
                     Expanded(
                       flex: 3,
                       child: _Selector<String>(
                         label: 'Tahun ajaran',
                         value: _tahunAjaran,
                         items: JadwalService.instance.daftarTahunAjaran,
+                        // Ganti periode dan kosongkan filter kelas lama.
                         onChanged: (value) => setState(() {
                           _tahunAjaran = value!;
                           _filterKelas = null;
                         }),
                         trailing: IconButton(
+                          // Buka dialog untuk menambahkan tahun ajaran.
                           tooltip: 'Tambah tahun ajaran',
                           onPressed: _tambahTahunAjaran,
                           icon: const Icon(
@@ -412,6 +503,7 @@ class _DataJadwalPageState extends State<DataJadwalPage> {
                       ),
                     ),
                     const SizedBox(width: 12),
+                    // Pilih semester yang akan ditampilkan.
                     Expanded(
                       flex: 2,
                       child: _Selector<Semester>(
@@ -419,6 +511,7 @@ class _DataJadwalPageState extends State<DataJadwalPage> {
                         value: _semester,
                         items: Semester.values,
                         itemLabel: (value) => value.label,
+                        // Ganti semester dan kosongkan filter kelas lama.
                         onChanged: (value) => setState(() {
                           _semester = value!;
                           _filterKelas = null;
@@ -449,10 +542,13 @@ class _DataJadwalPageState extends State<DataJadwalPage> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
+                      // Tampilkan jumlah jadwal hasil filter.
                       _Statistic(count: '${filtered.length}', label: 'jadwal'),
                       Container(width: 1, height: 20, color: AppColors.border),
+                      // Tampilkan jumlah hari yang memiliki hasil.
                       _Statistic(count: '${days.length}', label: 'hari'),
                       Container(width: 1, height: 20, color: AppColors.border),
+                      // Tampilkan jumlah mata pelajaran unik pada hasil.
                       _Statistic(count: '${subjects.length}', label: 'mapel'),
                     ],
                   ),
@@ -461,6 +557,7 @@ class _DataJadwalPageState extends State<DataJadwalPage> {
                 // Kolom pencarian dengan ukuran teks dan border yang seragam
                 TextField(
                   controller: _searchController,
+                  // Bangun ulang daftar setiap kali kata kunci berubah.
                   onChanged: (_) => setState(() {}),
                   style: AppTextStyle.bodyLarge.copyWith(fontSize: 13),
                   decoration: InputDecoration(
@@ -474,6 +571,7 @@ class _DataJadwalPageState extends State<DataJadwalPage> {
                     suffixIcon: _searchController.text.isEmpty
                         ? null
                         : IconButton(
+                            // Hapus kata kunci pencarian.
                             tooltip: 'Hapus pencarian',
                             onPressed: () {
                               _searchController.clear();
@@ -506,6 +604,7 @@ class _DataJadwalPageState extends State<DataJadwalPage> {
                 // Baris filter Hari, Kelas, dan tombol ganti tampilan (Daftar / Mingguan)
                 Row(
                   children: [
+                    // Filter jadwal berdasarkan hari.
                     Expanded(
                       child: _FilterDropdown<HariSekolah?>(
                         value: _filterHari,
@@ -522,12 +621,14 @@ class _DataJadwalPageState extends State<DataJadwalPage> {
                             ),
                           ),
                         ],
+                        // Perbarui hari yang dipilih.
                         onChanged: (value) =>
                             setState(() => _filterHari = value),
                       ),
                     ),
                     if (classes.isNotEmpty) ...[
                       const SizedBox(width: 8),
+                      // Tampilkan filter kelas jika ada kelas pada periode ini.
                       Expanded(
                         child: _FilterDropdown<String?>(
                           value: _filterKelas,
@@ -544,6 +645,7 @@ class _DataJadwalPageState extends State<DataJadwalPage> {
                               ),
                             ),
                           ],
+                          // Perbarui kelas yang dipilih.
                           onChanged: (value) =>
                               setState(() => _filterKelas = value),
                         ),
@@ -579,6 +681,7 @@ class _DataJadwalPageState extends State<DataJadwalPage> {
                         ),
                       ],
                       selected: {_tampilan},
+                      // Simpan pilihan tampilan daftar atau mingguan.
                       onSelectionChanged: (value) =>
                           setState(() => _tampilan = value.first),
                     ),
@@ -588,6 +691,7 @@ class _DataJadwalPageState extends State<DataJadwalPage> {
             ),
           ),
           Expanded(
+            // Tampilkan pesan kosong atau tampilan jadwal sesuai mode.
             child: filtered.isEmpty
                 ? _EmptySchedule(
                     hasSchedules: schedules.isNotEmpty,
@@ -612,15 +716,22 @@ class _DataJadwalPageState extends State<DataJadwalPage> {
   }
 }
 
-// Widget dropdown untuk memilih Tahun Ajaran dan Semester dengan tipografi seragam
+// Dropdown untuk memilih tahun ajaran atau semester dengan gaya seragam.
 class _Selector<T> extends StatelessWidget {
+  // Label yang ditampilkan untuk dropdown.
   final String label;
+  // Nilai yang sedang dipilih.
   final T value;
+  // Daftar nilai yang tersedia.
   final List<T> items;
+  // Fungsi opsional untuk mengubah nilai menjadi label yang mudah dibaca.
   final String Function(T)? itemLabel;
+  // Callback saat pilihan berubah.
   final ValueChanged<T?> onChanged;
+  // Widget tambahan opsional di sisi kanan dropdown.
   final Widget? trailing;
 
+  // Membuat selector dengan nilai dan pilihan yang diberikan.
   const _Selector({
     required this.label,
     required this.value,
@@ -631,6 +742,7 @@ class _Selector<T> extends StatelessWidget {
   });
 
   @override
+  // Tampilkan dropdown dan label dalam dekorasi input.
   Widget build(BuildContext context) => InputDecorator(
     decoration: InputDecoration(
       labelText: label,
@@ -653,10 +765,13 @@ class _Selector<T> extends StatelessWidget {
     ),
     child: Row(
       children: [
+        // Gunakan sisa ruang untuk dropdown.
         Expanded(
           child: DropdownButtonHideUnderline(
             child: DropdownButton<T>(
+              // Tampilkan pilihan saat ini.
               value: value,
+              // Lebarkan dropdown dan rapatkan tinggi kontrolnya.
               isExpanded: true,
               isDense: true,
               dropdownColor: AppColors.white,
@@ -665,12 +780,15 @@ class _Selector<T> extends StatelessWidget {
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
               ),
+              // Teruskan perubahan pilihan ke halaman induk.
               onChanged: onChanged,
+              // Ubah setiap nilai menjadi item dropdown.
               items: items
                   .map(
                     (item) => DropdownMenuItem<T>(
                       value: item,
                       child: Text(
+                        // Gunakan formatter jika tersedia, selain itu tampilkan nilai.
                         itemLabel?.call(item) ?? item.toString(),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -680,19 +798,25 @@ class _Selector<T> extends StatelessWidget {
             ),
           ),
         ),
+        // Tambahkan tombol atau widget opsional di sisi kanan.
         ?trailing,
       ],
     ),
   );
 }
 
-// Widget dropdown filter (Hari & Kelas) dengan ukuran teks 13px agar label 'Semua kelas' tidak terpotong
+// Dropdown untuk memfilter jadwal berdasarkan hari atau kelas.
 class _FilterDropdown<T> extends StatelessWidget {
+  // Nilai filter yang aktif.
   final T value;
+  // Label yang ditampilkan pada tombol dropdown.
   final String label;
+  // Item pilihan yang tersedia.
   final List<DropdownMenuItem<T>> items;
+  // Callback saat filter berubah.
   final ValueChanged<T?> onChanged;
 
+  // Membuat filter dengan nilai, label, daftar item, dan callback.
   const _FilterDropdown({
     required this.value,
     required this.label,
@@ -701,6 +825,7 @@ class _FilterDropdown<T> extends StatelessWidget {
   });
 
   @override
+  // Tampilkan pilihan filter dengan label yang tetap mudah dibaca.
   Widget build(BuildContext context) => InputDecorator(
     decoration: InputDecoration(
       filled: true,
@@ -718,17 +843,22 @@ class _FilterDropdown<T> extends StatelessWidget {
     ),
     child: DropdownButtonHideUnderline(
       child: DropdownButton<T>(
+        // Gunakan nilai filter yang sedang aktif.
         value: value,
         isExpanded: true,
         isDense: true,
+        // Atur ukuran ikon panah dan warna dropdown.
         iconSize: 20,
         dropdownColor: AppColors.white,
         style: AppTextStyle.bodyMedium.copyWith(
           fontSize: 13,
           color: AppColors.textPrimary,
         ),
+        // Teruskan nilai baru ke state halaman.
         onChanged: onChanged,
+        // Berikan daftar pilihan ke dropdown.
         items: items,
+        // Bentuk label terpilih agar tetap rata kiri dan tidak meluber.
         selectedItemBuilder: (_) => items
             .map(
               (item) => Align(
@@ -749,18 +879,23 @@ class _FilterDropdown<T> extends StatelessWidget {
   );
 }
 
-// Widget angka statistik ringkas (jumlah jadwal, hari, dan mapel)
+// Menampilkan satu angka ringkasan dan keterangannya.
 class _Statistic extends StatelessWidget {
+  // Nilai statistik yang ditampilkan.
   final String count;
+  // Keterangan untuk nilai statistik.
   final String label;
 
+  // Membuat statistik dari nilai dan keterangannya.
   const _Statistic({required this.count, required this.label});
 
   @override
+  // Susun angka dan label secara mendatar.
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
       Text(
+        // Tampilkan angka statistik dengan penekanan visual.
         count,
         style: AppTextStyle.headingSmall.copyWith(
           color: AppColors.primaryDark,
@@ -769,6 +904,7 @@ class _Statistic extends StatelessWidget {
       ),
       const SizedBox(width: 5),
       Text(
+        // Tampilkan jenis statistik, seperti jadwal, hari, atau mapel.
         label,
         // Gunakan 12px agar proporsional dengan angkanya (sebelumnya 10px terlalu kecil)
         style: AppTextStyle.bodyMedium.copyWith(
@@ -781,10 +917,14 @@ class _Statistic extends StatelessWidget {
 }
 
 class _ScheduleList extends StatelessWidget {
+  // Jadwal yang telah melewati filter halaman.
   final List<JadwalPelajaran> schedules;
+  // Callback ketika pengguna memilih untuk mengubah jadwal.
   final ValueChanged<JadwalPelajaran> onEdit;
+  // Callback ketika pengguna memilih untuk menghapus jadwal.
   final ValueChanged<JadwalPelajaran> onDelete;
 
+  // Membuat daftar jadwal dengan callback tindakan.
   const _ScheduleList({
     required this.schedules,
     required this.onEdit,
@@ -792,22 +932,27 @@ class _ScheduleList extends StatelessWidget {
   });
 
   @override
+  // Kelompokkan kartu jadwal berdasarkan hari.
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.fromLTRB(20, 4, 20, 100),
     children: [
+      // Lewati hari yang tidak memiliki jadwal hasil filter.
       for (final day in HariSekolah.values)
         if (schedules.any((item) => item.hari == day)) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(0, 10, 0, 8),
             child: Text(
+              // Tampilkan nama hari dan jumlah jadwal pada hari tersebut.
               '${day.label.toUpperCase()} · '
               '${schedules.where((item) => item.hari == day).length} jadwal',
               style: AppTextStyle.headingSmall.copyWith(fontSize: 14),
             ),
           ),
           ...schedules
+              // Ambil jadwal yang cocok dengan hari saat ini.
               .where((item) => item.hari == day)
               .map(
+                // Tampilkan setiap jadwal sebagai kartu dengan aksinya.
                 (item) => _ScheduleCard(
                   jadwal: item,
                   onEdit: () => onEdit(item),
@@ -819,12 +964,16 @@ class _ScheduleList extends StatelessWidget {
   );
 }
 
-// Tampilan mingguan menyusun hari ke samping (scroll horizontal)
+// Tampilan mingguan menyusun jadwal per hari dalam kolom horizontal.
 class _WeeklySchedule extends StatelessWidget {
+  // Jadwal yang telah melewati filter halaman.
   final List<JadwalPelajaran> schedules;
+  // Callback untuk mengubah jadwal.
   final ValueChanged<JadwalPelajaran> onEdit;
+  // Callback untuk menghapus jadwal.
   final ValueChanged<JadwalPelajaran> onDelete;
 
+  // Membuat tampilan mingguan dengan callback tindakan jadwal.
   const _WeeklySchedule({
     required this.schedules,
     required this.onEdit,
@@ -832,6 +981,7 @@ class _WeeklySchedule extends StatelessWidget {
   });
 
   @override
+  // Sediakan gulir vertikal dan horizontal untuk seluruh kolom hari.
   Widget build(BuildContext context) => SingleChildScrollView(
     padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
     child: SingleChildScrollView(
@@ -839,6 +989,7 @@ class _WeeklySchedule extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Buat kolom hanya untuk hari yang memiliki jadwal.
           for (final day in HariSekolah.values)
             if (schedules.any((item) => item.hari == day)) ...[
               // Lebar kolom 295px memberi ruang lebih lega untuk teks di setiap kartu hari
@@ -855,6 +1006,7 @@ class _WeeklySchedule extends StatelessWidget {
                         child: Row(
                           children: [
                             Text(
+                              // Tampilkan nama hari pada kepala kolom.
                               day.label,
                               style: AppTextStyle.headingSmall.copyWith(
                                 fontSize: 15,
@@ -862,6 +1014,7 @@ class _WeeklySchedule extends StatelessWidget {
                             ),
                             const SizedBox(width: 8),
                             Text(
+                              // Tampilkan jumlah jadwal pada hari tersebut.
                               '${schedules.where((item) => item.hari == day).length} jadwal',
                               style: AppTextStyle.bodyMedium.copyWith(
                                 fontSize: 12,
@@ -874,6 +1027,7 @@ class _WeeklySchedule extends StatelessWidget {
                       for (final item in schedules.where(
                         (item) => item.hari == day,
                       ))
+                        // Buat kartu untuk setiap jadwal pada hari ini.
                         _ScheduleCard(
                           jadwal: item,
                           onEdit: () => onEdit(item),
@@ -897,10 +1051,14 @@ class _WeeklySchedule extends StatelessWidget {
 // Baris 3: Nama guru (lebar penuh)
 // Baris 4: Kode mapel & nama ruang
 class _ScheduleCard extends StatelessWidget {
+  // Rincian jadwal yang akan ditampilkan.
   final JadwalPelajaran jadwal;
+  // Callback untuk membuka formulir ubah.
   final VoidCallback onEdit;
+  // Callback untuk meminta konfirmasi penghapusan.
   final VoidCallback onDelete;
 
+  // Membuat kartu jadwal beserta callback tindakan.
   const _ScheduleCard({
     required this.jadwal,
     required this.onEdit,
@@ -911,12 +1069,15 @@ class _ScheduleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     // Gabungkan informasi tambahan (Kode Mapel dan Ruang) untuk baris paling bawah
     final infoTambahan = <String>[
+      // Tambahkan kode mapel jika tersedia.
       if (jadwal.kodeMapel != null && jadwal.kodeMapel!.isNotEmpty)
         'Kode ${jadwal.kodeMapel}',
+      // Tambahkan nama ruang jika tersedia.
       if (jadwal.ruang != null && jadwal.ruang!.isNotEmpty) jadwal.ruang!,
     ];
 
     return Container(
+      // Atur jarak, latar, sudut, garis, dan bayangan kartu.
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
       decoration: BoxDecoration(
@@ -937,6 +1098,7 @@ class _ScheduleCard extends StatelessWidget {
           // Baris 1: Pill waktu di kiri, badge kelas di sebelahnya, dan tombol menu di kanan
           Row(
             children: [
+              // Tampilkan rentang waktu jadwal.
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 8,
@@ -957,6 +1119,7 @@ class _ScheduleCard extends StatelessWidget {
               ),
               if (jadwal.kelas != null && jadwal.kelas!.isNotEmpty) ...[
                 const SizedBox(width: 8),
+                // Tampilkan kelas jika jadwal terkait dengan kelas tertentu.
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
@@ -978,6 +1141,7 @@ class _ScheduleCard extends StatelessWidget {
                 ),
               ],
               const Spacer(),
+              // Sediakan menu untuk mengubah atau menghapus jadwal.
               PopupMenuButton<String>(
                 color: AppColors.white,
                 padding: EdgeInsets.zero,
@@ -996,6 +1160,7 @@ class _ScheduleCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(right: 6),
             child: Text(
+              // Tampilkan nama mata pelajaran maksimal dua baris.
               jadwal.mataPelajaran,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
@@ -1007,6 +1172,7 @@ class _ScheduleCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(right: 6),
             child: Text(
+              // Tampilkan nama guru pada baris tersendiri.
               jadwal.guru,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -1022,6 +1188,7 @@ class _ScheduleCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(right: 6),
               child: Text(
+                // Gabungkan kode mapel dan ruang yang tersedia.
                 infoTambahan.join(' · '),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -1039,10 +1206,14 @@ class _ScheduleCard extends StatelessWidget {
 }
 
 class _EmptySchedule extends StatelessWidget {
+  // Menandakan apakah data jadwal ada sebelum filter diterapkan.
   final bool hasSchedules;
+  // Callback untuk memulai impor jadwal.
   final VoidCallback onImport;
+  // Callback untuk menambahkan jadwal secara manual.
   final VoidCallback onAdd;
 
+  // Membuat tampilan kosong dengan opsi tindakan.
   const _EmptySchedule({
     required this.hasSchedules,
     required this.onImport,
@@ -1050,6 +1221,7 @@ class _EmptySchedule extends StatelessWidget {
   });
 
   @override
+  // Tampilkan pesan yang sesuai dan opsi tambah/impor jika periode kosong.
   Widget build(BuildContext context) => Center(
     child: Padding(
       padding: const EdgeInsets.all(32),
@@ -1063,6 +1235,7 @@ class _EmptySchedule extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
+            // Bedakan hasil filter kosong dari periode tanpa jadwal sama sekali.
             hasSchedules
                 ? 'Tidak ada jadwal yang cocok dengan pencarian atau filter.'
                 : 'Belum ada jadwal untuk periode ini.',
@@ -1073,17 +1246,20 @@ class _EmptySchedule extends StatelessWidget {
           ),
           if (!hasSchedules) ...[
             const SizedBox(height: 16),
+            // Tampilkan tindakan impor dan tambah hanya jika belum ada jadwal.
             Wrap(
               spacing: 10,
               runSpacing: 8,
               alignment: WrapAlignment.center,
               children: [
                 OutlinedButton.icon(
+                  // Jalankan impor dari tampilan kosong.
                   onPressed: onImport,
                   icon: const Icon(Icons.upload_file_outlined),
                   label: const Text('Impor Excel'),
                 ),
                 FilledButton.icon(
+                  // Buka formulir untuk menambah jadwal.
                   onPressed: onAdd,
                   icon: const Icon(Icons.add),
                   label: const Text('Tambah jadwal'),

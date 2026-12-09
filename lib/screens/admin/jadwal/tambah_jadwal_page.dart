@@ -1,19 +1,26 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // Menyediakan komponen UI Flutter.
 
-import '../../../models/jadwal_model.dart';
-import '../../../services/guru_service.dart';
-import '../../../services/jadwal_service.dart';
-import '../../../services/master_data_service.dart';
-import '../../../utilis/app_colors.dart';
-import '../../../utilis/app_text_style.dart';
+import '../../../models/jadwal_model.dart'; // Memakai model jadwal, hari, dan semester.
+import '../../../services/guru_service.dart'; // Memuat daftar guru untuk pilihan formulir.
+import '../../../services/jadwal_service.dart'; // Menyimpan jadwal dan menyediakan data bawaan.
+import '../../../services/master_data_service.dart'; // Memuat kelas dan mata pelajaran.
+import '../../../utilis/app_colors.dart'; // Memakai warna dari tema aplikasi.
+import '../../../utilis/app_text_style.dart'; // Memakai gaya teks dari tema aplikasi.
 
+// Halaman formulir untuk menambah atau mengubah jadwal pelajaran.
 class TambahJadwalPage extends StatefulWidget {
+  // Tahun ajaran untuk jadwal yang sedang dibuat atau diubah.
   final String tahunAjaran;
+  // Semester untuk jadwal yang sedang dibuat atau diubah.
   final Semester semester;
+  // Kelas awal yang dipilih, jika formulir dibuka dari filter kelas.
   final String? kelas;
+  // Hari awal yang dipilih pada formulir.
   final HariSekolah hari;
+  // Jadwal yang akan diubah; null berarti membuat jadwal baru.
   final JadwalPelajaran? jadwal;
 
+  // Membuat formulir dengan periode, pilihan awal, dan jadwal opsional.
   const TambahJadwalPage({
     super.key,
     required this.tahunAjaran,
@@ -23,41 +30,61 @@ class TambahJadwalPage extends StatefulWidget {
     this.jadwal,
   });
 
+  // Membuat state untuk mengelola isian dan proses penyimpanan.
   @override
   State<TambahJadwalPage> createState() => _TambahJadwalPageState();
 }
 
 class _TambahJadwalPageState extends State<TambahJadwalPage> {
+  // Kunci untuk menjalankan validasi pada formulir.
   final _formKey = GlobalKey<FormState>();
+  // Hari yang dipilih untuk jadwal.
   late HariSekolah _hari;
+  // Waktu mulai dalam jumlah menit sejak tengah malam.
   late int _mulaiMenit;
+  // Waktu selesai dalam jumlah menit sejak tengah malam.
   late int _selesaiMenit;
+  // Menentukan apakah jadwal terikat pada kelas tertentu.
   late bool _hasClass;
+  // Kelas yang dipilih.
   String? _kelas;
+  // Mata pelajaran yang dipilih.
   String? _mapel;
+  // Guru yang dipilih.
   String? _guru;
+  // Ruang yang dipilih atau dikosongkan.
   String? _ruang;
+  // Menandakan bahwa penyimpanan sedang berlangsung.
   bool _isSaving = false;
 
   // Daftar kelas dan ruang untuk dropdown.
   // Awalnya diisi data bawaan (fallback) agar langsung siap saat render pertama,
   // lalu diperbarui dari database melalui MasterDataService.
+  // Setiap daftar juga mempertahankan pilihan lama jika data server berubah.
   late List<String> _daftarKelas;
   late List<String> _daftarRuang;
   late List<String> _daftarMapel;
   late List<String> _daftarGuru;
 
+  // Menentukan mode ubah berdasarkan ketersediaan jadwal awal.
   bool get _isEditing => widget.jadwal != null;
 
   @override
   void initState() {
+    // Jalankan inisialisasi bawaan State.
     super.initState();
+    // Ambil jadwal awal jika halaman digunakan untuk mengubah data.
     final jadwal = widget.jadwal;
+    // Isi nilai awal dari jadwal lama atau parameter halaman.
     _hari = jadwal?.hari ?? widget.hari;
+    // Gunakan waktu awal bawaan jika jadwal baru.
     _mulaiMenit = jadwal?.mulaiMenit ?? 7 * 60;
     _selesaiMenit = jadwal?.selesaiMenit ?? 7 * 60 + 40;
+    // Gunakan kelas dari jadwal lama atau kelas filter yang diteruskan.
     _kelas = jadwal?.kelas ?? widget.kelas;
+    // Jadwal terkait kelas jika nilai kelas tersedia.
     _hasClass = _kelas != null;
+    // Isi mata pelajaran dan guru dari jadwal lama jika ada.
     _mapel = jadwal?.mataPelajaran;
     _guru = jadwal?.guru;
     // Saat tambah jadwal baru dengan kelas terpilih, isi ruang otomatis sesuai kelasnya.
@@ -69,6 +96,7 @@ class _TambahJadwalPageState extends State<TambahJadwalPage> {
     _daftarRuang = {...JadwalService.daftarRuang, ?_ruang}.toList();
     _daftarMapel = {...JadwalService.daftarMapel, ?_mapel}.toList();
     _daftarGuru = {...JadwalService.daftarGuru, ?_guru}.toList();
+    // Perbarui pilihan awal dengan data terbaru dari server.
     _loadMasterData();
   }
 
@@ -76,7 +104,9 @@ class _TambahJadwalPageState extends State<TambahJadwalPage> {
   /// agar semua dropdown di form jadwal selalu sinkron dengan server.
   Future<void> _loadMasterData() async {
     try {
+      // Muat kelas, mata pelajaran, dan guru secara bersamaan.
       final results = await Future.wait<List<dynamic>>([
+        // Ambil kelas; gunakan daftar kosong jika layanan kelas gagal.
         () async {
           try {
             return await MasterDataService.instance.fetchKelas();
@@ -84,6 +114,7 @@ class _TambahJadwalPageState extends State<TambahJadwalPage> {
             return const <dynamic>[];
           }
         }(),
+        // Ambil mata pelajaran; gunakan daftar kosong jika layanan mapel gagal.
         () async {
           try {
             return await MasterDataService.instance.fetchMapel();
@@ -91,6 +122,7 @@ class _TambahJadwalPageState extends State<TambahJadwalPage> {
             return const <dynamic>[];
           }
         }(),
+        // Ambil guru; gunakan daftar kosong jika layanan guru gagal.
         () async {
           try {
             return await GuruService().fetchAll();
@@ -99,18 +131,22 @@ class _TambahJadwalPageState extends State<TambahJadwalPage> {
           }
         }(),
       ]);
+      // Jangan memperbarui state jika halaman sudah ditutup.
       if (!mounted) return;
 
+      // Pisahkan hasil pemuatan sesuai urutan permintaan.
       final kelasList = results[0];
       final mapelList = results[1];
       final guruList = results[2];
 
       setState(() {
         if (kelasList.isNotEmpty) {
+          // Ambil nama kelas yang tidak kosong dan hilangkan duplikat.
           final kelasNames = kelasList
               .map((k) => k.nama.toString().trim())
               .where((nama) => nama.isNotEmpty)
               .toSet();
+          // Bentuk nama ruang dari nama kelas yang tersedia.
           final ruangNames = kelasNames
               .map(
                 (nama) => nama.startsWith('Kelas ')
@@ -118,21 +154,26 @@ class _TambahJadwalPageState extends State<TambahJadwalPage> {
                     : 'Ruang Kelas $nama',
               )
               .toSet();
+          // Perbarui daftar kelas dan ruang, sambil mempertahankan nilai terpilih.
           _daftarKelas = <String>{...kelasNames, ?_kelas}.toList();
           _daftarRuang = <String>{...ruangNames, ?_ruang}.toList();
         }
         if (mapelList.isNotEmpty) {
+          // Ambil nama mata pelajaran yang tidak kosong dan hilangkan duplikat.
           final mapelNames = mapelList
               .map((m) => m.nama.toString().trim())
               .where((nama) => nama.isNotEmpty)
               .toSet();
+          // Perbarui daftar mapel tanpa menghilangkan pilihan lama.
           _daftarMapel = <String>{...mapelNames, ?_mapel}.toList();
         }
         if (guruList.isNotEmpty) {
+          // Ambil nama guru yang tidak kosong dan hilangkan duplikat.
           final guruNames = guruList
               .map((g) => g.nama.toString().trim())
               .where((nama) => nama.isNotEmpty)
               .toSet();
+          // Perbarui daftar guru tanpa menghilangkan pilihan lama.
           _daftarGuru = <String>{...guruNames, ?_guru}.toList();
         }
       });
@@ -142,7 +183,9 @@ class _TambahJadwalPageState extends State<TambahJadwalPage> {
   }
 
   Future<void> _pilihWaktu({required bool waktuMulai}) async {
+    // Tentukan waktu awal berdasarkan kolom mulai atau selesai yang dipilih.
     final menitSaatIni = waktuMulai ? _mulaiMenit : _selesaiMenit;
+    // Buka pemilih waktu dengan tampilan yang disesuaikan tema aplikasi.
     final picked = await showTimePicker(
       context: context,
       initialTime: TimeOfDay(
@@ -187,10 +230,13 @@ class _TambahJadwalPageState extends State<TambahJadwalPage> {
         child: child!,
       ),
     );
+    // Abaikan jika pemilih dibatalkan atau halaman sudah tidak aktif.
     if (picked == null || !mounted) return;
 
     setState(() {
+      // Ubah jam dan menit pilihan menjadi jumlah menit sejak tengah malam.
       final menit = picked.hour * 60 + picked.minute;
+      // Perbarui kolom waktu yang sedang dipilih.
       if (waktuMulai) {
         _mulaiMenit = menit;
       } else {
@@ -200,8 +246,10 @@ class _TambahJadwalPageState extends State<TambahJadwalPage> {
   }
 
   Future<void> _simpan() async {
+    // Hentikan penyimpanan jika ada input wajib yang belum valid.
     if (!_formKey.currentState!.validate()) return;
 
+    // Susun model jadwal dari pilihan periode dan isian formulir.
     final jadwal = JadwalPelajaran(
       id: widget.jadwal?.id ?? 0,
       tahunAjaran: widget.tahunAjaran,
@@ -214,14 +262,18 @@ class _TambahJadwalPageState extends State<TambahJadwalPage> {
       guru: _guru!,
       ruang: _ruang,
     );
+    // Tampilkan indikator agar pengguna tidak mengirim berulang kali.
     setState(() => _isSaving = true);
     try {
+      // Simpan jadwal dan kecualikan ID lama saat memeriksa bentrokan edit.
       final error = await JadwalService.instance.simpan(
         jadwal,
         kecualiId: widget.jadwal?.id,
       );
+      // Jangan mengakses UI jika halaman sudah ditutup.
       if (!mounted) return;
       if (error != null) {
+        // Hentikan indikator dan tampilkan alasan jadwal tidak dapat disimpan.
         setState(() => _isSaving = false);
         ScaffoldMessenger.of(
           context,
@@ -229,9 +281,12 @@ class _TambahJadwalPageState extends State<TambahJadwalPage> {
         return;
       }
 
+      // Tutup formulir dengan hasil berhasil agar halaman sebelumnya diperbarui.
       Navigator.pop(context, true);
     } catch (error) {
+      // Jangan menampilkan pesan jika halaman sudah tidak aktif.
       if (!mounted) return;
+      // Hentikan indikator dan tampilkan kegagalan dari layanan.
       setState(() => _isSaving = false);
       ScaffoldMessenger.of(
         context,
@@ -240,6 +295,7 @@ class _TambahJadwalPageState extends State<TambahJadwalPage> {
   }
 
   @override
+  // Bangun formulir jadwal dengan periode dan tombol simpan.
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppColors.background,
     appBar: AppBar(
@@ -249,34 +305,43 @@ class _TambahJadwalPageState extends State<TambahJadwalPage> {
       titleSpacing: 0,
       toolbarHeight: 64,
       leading: IconButton(
+        // Tampilkan ikon untuk kembali ke halaman sebelumnya.
         icon: const Icon(
           Icons.arrow_back,
           color: AppColors.textPrimary,
           size: 28,
         ),
+        // Tutup formulir tanpa menyimpan.
         onPressed: () => Navigator.pop(context),
       ),
+      // Bedakan judul berdasarkan mode tambah atau ubah.
       title: Text(
         _isEditing ? 'Ubah Jadwal' : 'Tambah Jadwal',
         style: AppTextStyle.headingSmall.copyWith(fontSize: 20),
       ),
     ),
+    // Jaga konten agar tidak tertutup area sistem.
     body: SafeArea(
       child: Column(
         children: [
+          // Gunakan ruang utama untuk formulir yang dapat digulir.
           Expanded(
+            // Izinkan pengguna menggulir formulir pada layar pendek.
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+              // Hubungkan semua isian ke validator formulir.
               child: Form(
                 key: _formKey,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Tampilkan tahun ajaran dan semester yang sedang diatur.
                     _PeriodeBanner(
                       tahunAjaran: widget.tahunAjaran,
                       semesterLabel: widget.semester.label,
                     ),
                     const SizedBox(height: 16),
+                    // Bungkus sakelar pengaturan kelas dengan dekorasi input.
                     Container(
                       decoration: BoxDecoration(
                         color: AppColors.white,
@@ -293,6 +358,7 @@ class _TambahJadwalPageState extends State<TambahJadwalPage> {
                         activeTrackColor: AppColors.primary,
                         inactiveThumbColor: AppColors.textSecondary,
                         inactiveTrackColor: AppColors.border,
+                        // Jelaskan bahwa jadwal boleh berlaku untuk kelas tertentu.
                         title: Text(
                           'Jadwal untuk kelas tertentu',
                           style: AppTextStyle.bodyLarge.copyWith(
@@ -300,6 +366,7 @@ class _TambahJadwalPageState extends State<TambahJadwalPage> {
                             fontWeight: FontWeight.w600,
                           ),
                         ),
+                        // Terangkan bahwa kelas tidak wajib diisi.
                         subtitle: Text(
                           'Kelas boleh dikosongkan',
                           style: AppTextStyle.bodyMedium.copyWith(
@@ -307,12 +374,15 @@ class _TambahJadwalPageState extends State<TambahJadwalPage> {
                             color: AppColors.textSecondary,
                           ),
                         ),
+                        // Tampilkan status keterikatan kelas saat ini.
                         value: _hasClass,
+                        // Perbarui apakah jadwal menggunakan kelas tertentu.
                         onChanged: (value) => setState(() => _hasClass = value),
                       ),
                     ),
                     const SizedBox(height: 18),
                     if (_hasClass) ...[
+                      // Tampilkan input kelas hanya jika sakelar kelas aktif.
                       const _FieldLabel('Kelas'),
                       _DropdownField<String>(
                         hint: 'Pilih kelas',
@@ -320,6 +390,7 @@ class _TambahJadwalPageState extends State<TambahJadwalPage> {
                         items: _daftarKelas,
                         label: (item) => item,
                         onChanged: (value) => setState(() {
+                          // Simpan kelas yang baru dipilih.
                           _kelas = value;
                           // Sinkronkan ruang otomatis saat kelas diganti, selama belum
                           // diubah ke ruang non-kelas secara manual.
@@ -334,6 +405,7 @@ class _TambahJadwalPageState extends State<TambahJadwalPage> {
                       ),
                       const SizedBox(height: 18),
                     ],
+                    // Pilih hari untuk jadwal.
                     const _FieldLabel('Hari'),
                     _DropdownField<HariSekolah>(
                       hint: 'Pilih hari',
@@ -344,11 +416,13 @@ class _TambahJadwalPageState extends State<TambahJadwalPage> {
                       validator: (_) => null,
                     ),
                     const SizedBox(height: 18),
+                    // Pilih waktu mulai dan selesai.
                     const _FieldLabel('Waktu Pelajaran'),
                     Row(
                       children: [
                         Expanded(
                           child: _TimeField(
+                            // Pilih waktu mulai melalui pemilih waktu.
                             label: 'Mulai',
                             menit: _mulaiMenit,
                             onTap: () => _pilihWaktu(waktuMulai: true),
@@ -366,6 +440,7 @@ class _TambahJadwalPageState extends State<TambahJadwalPage> {
                         ),
                         Expanded(
                           child: _TimeField(
+                            // Pilih waktu selesai melalui pemilih waktu.
                             label: 'Selesai',
                             menit: _selesaiMenit,
                             onTap: () => _pilihWaktu(waktuMulai: false),
@@ -427,6 +502,7 @@ class _TambahJadwalPageState extends State<TambahJadwalPage> {
                       },
                     ),
                     const SizedBox(height: 18),
+                    // Pilih guru yang mengajar jadwal ini.
                     const _FieldLabel('Guru'),
                     _DropdownField<String>(
                       hint: 'Pilih guru',
@@ -437,6 +513,7 @@ class _TambahJadwalPageState extends State<TambahJadwalPage> {
                       validator: (value) => value == null ? 'Pilih guru' : null,
                     ),
                     const SizedBox(height: 18),
+                    // Ruang bersifat opsional dan dapat dikosongkan.
                     const _FieldLabel('Ruang (opsional)'),
                     _DropdownField<String>(
                       hint: 'Pilih ruang (opsional)',
@@ -448,6 +525,7 @@ class _TambahJadwalPageState extends State<TambahJadwalPage> {
                     ),
                     const SizedBox(height: 14),
                     Text(
+                      // Beri informasi bahwa jam dapat disesuaikan dengan hari sekolah.
                       'Jam pelajaran dapat disesuaikan untuk jadwal Senin–Kamis dan Jumat–Sabtu.',
                       style: AppTextStyle.bodySmall.copyWith(
                         fontSize: 12,
@@ -460,12 +538,14 @@ class _TambahJadwalPageState extends State<TambahJadwalPage> {
               ),
             ),
           ),
+          // Letakkan tombol penyimpanan di bagian bawah formulir.
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
             child: SizedBox(
               width: double.infinity,
               height: 54,
               child: ElevatedButton(
+                // Nonaktifkan tombol selama proses simpan berlangsung.
                 onPressed: _isSaving ? null : _simpan,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
@@ -474,6 +554,7 @@ class _TambahJadwalPageState extends State<TambahJadwalPage> {
                     borderRadius: BorderRadius.circular(14),
                   ),
                 ),
+                // Tampilkan indikator saat menyimpan atau label tombol.
                 child: _isSaving
                     ? const SizedBox.square(
                         dimension: 22,
@@ -496,6 +577,7 @@ class _TambahJadwalPageState extends State<TambahJadwalPage> {
 }
 
 const _fieldShadow = [
+  // Bayangan halus yang digunakan bersama oleh kontrol formulir.
   BoxShadow(
     color: AppColors.shadow,
     blurRadius: 6,
@@ -503,17 +585,23 @@ const _fieldShadow = [
   ),
 ];
 
+// Banner informasi periode jadwal yang sedang diatur.
 class _PeriodeBanner extends StatelessWidget {
+  // Tahun ajaran yang dipilih pada halaman sebelumnya.
   final String tahunAjaran;
+  // Label semester yang dipilih.
   final String semesterLabel;
 
+  // Membuat banner dari informasi periode.
   const _PeriodeBanner({
     required this.tahunAjaran,
     required this.semesterLabel,
   });
 
   @override
+  // Tampilkan ikon kalender dan keterangan periode.
   Widget build(BuildContext context) => Container(
+    // Bentangkan banner selebar area dan beri jarak di dalamnya.
     width: double.infinity,
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
     decoration: BoxDecoration(
@@ -522,12 +610,14 @@ class _PeriodeBanner extends StatelessWidget {
     ),
     child: Row(
       children: [
+        // Ikon untuk menandai informasi periode kalender.
         const Icon(
           Icons.calendar_today_outlined,
           size: 16,
           color: AppColors.primaryDark,
         ),
         const SizedBox(width: 8),
+        // Tampilkan tahun ajaran dan semester.
         Expanded(
           child: Text(
             'Periode · $tahunAjaran · Semester $semesterLabel',
@@ -543,12 +633,16 @@ class _PeriodeBanner extends StatelessWidget {
   );
 }
 
+// Label yang diletakkan di atas input formulir.
 class _FieldLabel extends StatelessWidget {
+  // Teks label yang akan ditampilkan.
   final String text;
 
+  // Membuat label berdasarkan teks yang diberikan.
   const _FieldLabel(this.text);
 
   @override
+  // Beri jarak dari input berikutnya dan gunakan gaya label aplikasi.
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
     child: Text(
@@ -563,16 +657,23 @@ class _FieldLabel extends StatelessWidget {
 }
 
 class _DropdownField<T> extends StatelessWidget {
+  // Petunjuk yang tampil saat tidak ada nilai terpilih.
   final String hint;
   // Jika true, teks `hint` ditampilkan dengan warna teks aktif (bukan warna placeholder),
   // dipakai saat mode edit agar mapel awal tetap terbaca meski disembunyikan dari daftar pilihan.
   final bool isHintAsValue;
+  // Nilai pilihan saat ini.
   final T? value;
+  // Daftar pilihan dropdown.
   final List<T> items;
+  // Fungsi untuk mengubah item menjadi label.
   final String Function(T) label;
+  // Callback saat pengguna memilih item.
   final ValueChanged<T?> onChanged;
+  // Fungsi untuk memeriksa validitas pilihan.
   final String? Function(T?) validator;
 
+  // Membuat dropdown generik dengan opsi dan callback yang diperlukan.
   const _DropdownField({
     required this.hint,
     this.isHintAsValue = false,
@@ -584,16 +685,24 @@ class _DropdownField<T> extends StatelessWidget {
   });
 
   @override
+  // Tampilkan dropdown formulir dengan gaya dan validasi bersama.
   Widget build(BuildContext context) => DecoratedBox(
+    // Terapkan sudut membulat dan bayangan kontrol.
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(12),
       boxShadow: _fieldShadow,
     ),
+    // Dropdown yang menyimpan pilihan, menjalankan validasi, dan menampilkan item.
     child: DropdownButtonFormField<T>(
+      // Tetapkan nilai awal dropdown.
       initialValue: value,
+      // Gunakan lebar penuh agar label panjang tetap terbaca.
       isExpanded: true,
+      // Teruskan perubahan nilai ke pemanggil.
       onChanged: onChanged,
+      // Jalankan validasi saat formulir diperiksa.
       validator: validator,
+      // Atur bentuk menu dan warna latarnya.
       borderRadius: BorderRadius.circular(12),
       dropdownColor: AppColors.white,
       icon: const Icon(
@@ -606,6 +715,7 @@ class _DropdownField<T> extends StatelessWidget {
         color: AppColors.textPrimary,
       ),
       hint: Text(
+        // Tampilkan label pilihan awal atau petunjuk biasa.
         hint,
         overflow: TextOverflow.ellipsis,
         style: isHintAsValue
@@ -616,16 +726,19 @@ class _DropdownField<T> extends StatelessWidget {
             : AppTextStyle.hint.copyWith(fontSize: 15),
       ),
       decoration: InputDecoration(
+        // Gunakan latar putih dan atur jarak isi kontrol.
         filled: true,
         fillColor: AppColors.white,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 14,
         ),
+        // Atur gaya pesan validasi error.
         errorStyle: AppTextStyle.bodySmall.copyWith(
           fontSize: 12,
           color: AppColors.error,
         ),
+        // Atur tampilan batas untuk kondisi normal, fokus, dan error.
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: AppColors.border),
@@ -647,11 +760,13 @@ class _DropdownField<T> extends StatelessWidget {
           borderSide: const BorderSide(color: AppColors.error, width: 1.5),
         ),
       ),
+      // Ubah setiap nilai menjadi item dropdown dengan label.
       items: items
           .map(
             (item) => DropdownMenuItem<T>(
               value: item,
               child: Text(
+                // Tampilkan label tanpa meluber dari lebar kontrol.
                 label(item),
                 overflow: TextOverflow.ellipsis,
                 style: AppTextStyle.bodyLarge.copyWith(fontSize: 15),
@@ -663,11 +778,16 @@ class _DropdownField<T> extends StatelessWidget {
   );
 }
 
+// Tombol input untuk memilih waktu mulai atau selesai.
 class _TimeField extends StatelessWidget {
+  // Label waktu yang ditampilkan, misalnya Mulai atau Selesai.
   final String label;
+  // Waktu dalam jumlah menit sejak tengah malam.
   final int menit;
+  // Tindakan yang dijalankan saat bidang waktu ditekan.
   final VoidCallback onTap;
 
+  // Membuat bidang waktu dengan label, nilai, dan aksi pemilihan.
   const _TimeField({
     required this.label,
     required this.menit,
@@ -675,7 +795,9 @@ class _TimeField extends StatelessWidget {
   });
 
   @override
+  // Tampilkan label, waktu terformat, dan ikon pemilih waktu.
   Widget build(BuildContext context) => DecoratedBox(
+    // Beri latar, batas, sudut, dan bayangan pada kontrol waktu.
     decoration: BoxDecoration(
       color: AppColors.white,
       borderRadius: BorderRadius.circular(12),
@@ -685,6 +807,7 @@ class _TimeField extends StatelessWidget {
     child: Material(
       color: Colors.transparent,
       child: InkWell(
+        // Jalankan pemilih waktu saat kontrol disentuh.
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: Padding(
@@ -697,6 +820,7 @@ class _TimeField extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
+                      // Tampilkan label waktu.
                       label,
                       style: AppTextStyle.bodySmall.copyWith(
                         fontSize: 12,
@@ -705,6 +829,7 @@ class _TimeField extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
+                      // Ubah jumlah menit menjadi teks jam yang mudah dibaca.
                       formatMenit(menit),
                       style: AppTextStyle.bodyLarge.copyWith(
                         fontSize: 15,
@@ -715,6 +840,7 @@ class _TimeField extends StatelessWidget {
                   ],
                 ),
               ),
+              // Ikon yang menandakan waktu dapat dipilih.
               const Icon(
                 Icons.access_time_rounded,
                 size: 18,

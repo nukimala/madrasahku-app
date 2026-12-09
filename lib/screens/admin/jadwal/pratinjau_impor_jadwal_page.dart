@@ -1,30 +1,38 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // Menyediakan komponen UI Flutter.
 
-import '../../../models/jadwal_model.dart';
-import '../../../services/jadwal_excel_importer.dart';
-import '../../../services/jadwal_service.dart';
-import '../../../utilis/app_colors.dart';
-import '../../../utilis/app_text_style.dart';
+import '../../../models/jadwal_model.dart'; // Memakai data hasil pembacaan jadwal.
+import '../../../services/jadwal_excel_importer.dart'; // Menyediakan hasil impor Excel.
+import '../../../services/jadwal_service.dart'; // Menyimpan jadwal hasil impor.
+import '../../../utilis/app_colors.dart'; // Memakai warna dari tema aplikasi.
+import '../../../utilis/app_text_style.dart'; // Memakai gaya teks dari tema aplikasi.
 
+// Halaman untuk memeriksa isi file jadwal sebelum mengganti data tersimpan.
 class PratinjauImporJadwalPage extends StatefulWidget {
+  // Hasil parsing Excel yang berisi jadwal, catatan, dan periode.
   final JadwalImportHasil hasil;
+  // Nama berkas yang dipilih pengguna.
   final String namaFile;
 
+  // Membuat pratinjau dengan hasil parsing dan nama file.
   const PratinjauImporJadwalPage({
     super.key,
     required this.hasil,
     required this.namaFile,
   });
 
+  // Membuat state untuk mengelola proses konfirmasi impor.
   @override
   State<PratinjauImporJadwalPage> createState() =>
       _PratinjauImporJadwalPageState();
 }
 
 class _PratinjauImporJadwalPageState extends State<PratinjauImporJadwalPage> {
+  // Mencegah pengiriman impor berulang dan menampilkan status proses.
   bool _isImporting = false;
 
+  /// Meminta persetujuan lalu mengganti jadwal pada periode yang dipilih.
   Future<void> _konfirmasiImpor() async {
+    // Pastikan pengguna memahami jadwal lama pada periode ini akan diganti.
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -47,18 +55,24 @@ class _PratinjauImporJadwalPageState extends State<PratinjauImporJadwalPage> {
         ],
       ),
     );
+    // Batalkan jika pengguna menolak atau halaman sudah tidak aktif.
     if (confirmed != true || !mounted) return;
 
+    // Tampilkan status impor sebelum mengirim data ke layanan.
     setState(() => _isImporting = true);
     try {
+      // Ganti seluruh jadwal untuk tahun ajaran dan semester hasil impor.
       final imported = await JadwalService.instance.gantiJadwal(
         tahunAjaran: widget.hasil.tahunAjaran,
         semester: widget.hasil.semester,
         jadwalBaru: widget.hasil.jadwal,
       );
+      // Kembalikan jumlah jadwal yang diimpor ke halaman sebelumnya.
       if (mounted) Navigator.pop(context, imported);
     } catch (error) {
+      // Jangan memperbarui UI jika halaman sudah ditutup.
       if (!mounted) return;
+      // Hentikan indikator dan tampilkan alasan impor gagal.
       setState(() => _isImporting = false);
       ScaffoldMessenger.of(
         context,
@@ -67,29 +81,38 @@ class _PratinjauImporJadwalPageState extends State<PratinjauImporJadwalPage> {
   }
 
   @override
+  // Bangun halaman pratinjau dan tombol untuk membatalkan atau mengganti jadwal.
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppColors.background,
     appBar: AppBar(
+      // Gunakan warna dan elevasi sesuai tampilan aplikasi.
       backgroundColor: AppColors.white,
       elevation: 0,
       scrolledUnderElevation: 0,
+      // Tampilkan judul pratinjau impor.
       title: Text('Pratinjau impor', style: AppTextStyle.headingSmall),
     ),
+    // Jaga konten dari area sistem pada perangkat.
     body: SafeArea(
       child: Column(
         children: [
+          // Gunakan ruang utama untuk ringkasan dan contoh data impor.
           Expanded(
+            // Daftar dapat digulir jika isi pratinjau melebihi layar.
             child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
+                // Tampilkan nama file dan lembar kerja yang dibaca.
                 _FileCard(
                   fileName: widget.namaFile,
                   sheetName: widget.hasil.namaSheet,
                 ),
                 const SizedBox(height: 16),
+                // Tampilkan jumlah jadwal terbaca dan catatan yang perlu diperiksa.
                 Row(
                   children: [
                     Expanded(
+                      // Ringkasan banyak jadwal yang berhasil dibaca.
                       child: _SummaryCard(
                         value: '${widget.hasil.jadwal.length}',
                         label: 'Jadwal terbaca',
@@ -99,6 +122,7 @@ class _PratinjauImporJadwalPageState extends State<PratinjauImporJadwalPage> {
                     ),
                     const SizedBox(width: 12),
                     Expanded(
+                      // Ringkasan jumlah catatan yang perlu ditinjau.
                       child: _SummaryCard(
                         value: '${widget.hasil.catatan.length}',
                         label: 'Perlu ditinjau',
@@ -111,6 +135,7 @@ class _PratinjauImporJadwalPageState extends State<PratinjauImporJadwalPage> {
                   ],
                 ),
                 const SizedBox(height: 16),
+                // Jelaskan periode yang akan diganti saat impor dikonfirmasi.
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
@@ -120,15 +145,18 @@ class _PratinjauImporJadwalPageState extends State<PratinjauImporJadwalPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // Label bagian periode impor.
                       Text('Periode impor', style: AppTextStyle.label),
                       const SizedBox(height: 10),
                       Text(
+                        // Tampilkan tahun ajaran dan semester tujuan.
                         '${widget.hasil.tahunAjaran} · Semester '
                         '${widget.hasil.semester.label}',
                         style: AppTextStyle.headingSmall.copyWith(fontSize: 16),
                       ),
                       const SizedBox(height: 8),
                       Text(
+                        // Terangkan dampak impor serta sifat kelas dan ruang.
                         'Impor akan mengganti jadwal pada periode ini. '
                         'Kelas dan ruang bersifat opsional; jam pelajaran '
                         'ditampilkan sesuai isi file.',
@@ -141,14 +169,18 @@ class _PratinjauImporJadwalPageState extends State<PratinjauImporJadwalPage> {
                 ),
                 if (widget.hasil.catatan.isNotEmpty) ...[
                   const SizedBox(height: 20),
+                  // Tampilkan bagian catatan hanya jika ada yang perlu ditinjau.
                   Text(
                     'Perlu ditinjau',
                     style: AppTextStyle.headingSmall.copyWith(fontSize: 16),
                   ),
                   const SizedBox(height: 8),
                   ...widget.hasil.catatan
+                      // Batasi jumlah catatan yang ditampilkan pada pratinjau.
                       .take(30)
+                      // Sajikan setiap catatan sebagai baris informasi.
                       .map((catatan) => _NoteTile(text: catatan)),
+                  // Beri tahu jika masih ada catatan di luar batas tampilan.
                   if (widget.hasil.catatan.length > 30)
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
@@ -159,14 +191,18 @@ class _PratinjauImporJadwalPageState extends State<PratinjauImporJadwalPage> {
                     ),
                 ],
                 const SizedBox(height: 20),
+                // Tampilkan sebagian jadwal sebagai contoh hasil impor.
                 Text(
                   'Contoh jadwal',
                   style: AppTextStyle.headingSmall.copyWith(fontSize: 16),
                 ),
                 const SizedBox(height: 8),
                 ...widget.hasil.jadwal
+                    // Batasi contoh agar halaman pratinjau tetap ringkas.
                     .take(8)
+                    // Tampilkan setiap contoh dalam kartu jadwal.
                     .map((jadwal) => _PreviewScheduleCard(jadwal: jadwal)),
+                // Beri tahu jika jumlah jadwal melebihi contoh yang ditampilkan.
                 if (widget.hasil.jadwal.length > 8)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
@@ -180,12 +216,14 @@ class _PratinjauImporJadwalPageState extends State<PratinjauImporJadwalPage> {
               ],
             ),
           ),
+          // Sediakan tombol batal dan konfirmasi di bagian bawah halaman.
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
             child: Row(
               children: [
                 Expanded(
                   child: OutlinedButton(
+                    // Nonaktifkan pembatalan saat impor sedang berjalan.
                     onPressed: _isImporting
                         ? null
                         : () => Navigator.pop(context, false),
@@ -196,13 +234,16 @@ class _PratinjauImporJadwalPageState extends State<PratinjauImporJadwalPage> {
                 Expanded(
                   flex: 2,
                   child: FilledButton.icon(
+                    // Cegah impor berulang selama proses berjalan.
                     onPressed: _isImporting ? null : _konfirmasiImpor,
+                    // Tampilkan indikator proses atau ikon impor.
                     icon: _isImporting
                         ? const SizedBox.square(
                             dimension: 18,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.upload_file_outlined),
+                    // Ubah label sesuai status impor.
                     label: Text(_isImporting ? 'Mengimpor...' : 'Ganti jadwal'),
                   ),
                 ),
@@ -215,13 +256,18 @@ class _PratinjauImporJadwalPageState extends State<PratinjauImporJadwalPage> {
   );
 }
 
+// Kartu yang menampilkan identitas file dan lembar kerja yang akan diimpor.
 class _FileCard extends StatelessWidget {
+  // Nama file yang dipilih.
   final String fileName;
+  // Nama lembar kerja di dalam file.
   final String sheetName;
 
+  // Membuat kartu identitas file.
   const _FileCard({required this.fileName, required this.sheetName});
 
   @override
+  // Tampilkan ikon, nama file, dan nama lembar kerja.
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
@@ -230,17 +276,20 @@ class _FileCard extends StatelessWidget {
     ),
     child: Row(
       children: [
+        // Ikon untuk menandai file dokumen.
         const Icon(
           Icons.description_outlined,
           color: AppColors.primary,
           size: 30,
         ),
         const SizedBox(width: 12),
+        // Tampilkan rincian file dalam satu kolom.
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
+                // Batasi nama file menjadi dua baris agar kartu tetap ringkas.
                 fileName,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -248,6 +297,7 @@ class _FileCard extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
+                // Tampilkan nama lembar kerja yang dibaca.
                 'Lembar: $sheetName',
                 style: AppTextStyle.bodySmall.copyWith(
                   color: AppColors.textSecondary,
@@ -261,12 +311,18 @@ class _FileCard extends StatelessWidget {
   );
 }
 
+// Kartu ringkasan dengan angka, keterangan, ikon, dan warna.
 class _SummaryCard extends StatelessWidget {
+  // Nilai ringkasan yang ditampilkan.
   final String value;
+  // Keterangan dari nilai ringkasan.
   final String label;
+  // Ikon yang menggambarkan ringkasan.
   final IconData icon;
+  // Warna ikon dan aksen ringkasan.
   final Color color;
 
+  // Membuat ringkasan menggunakan data yang diberikan.
   const _SummaryCard({
     required this.value,
     required this.label,
@@ -275,6 +331,7 @@ class _SummaryCard extends StatelessWidget {
   });
 
   @override
+  // Tampilkan ikon dan teks ringkasan dalam kartu.
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
@@ -283,6 +340,7 @@ class _SummaryCard extends StatelessWidget {
     ),
     child: Row(
       children: [
+        // Tampilkan ikon dengan warna yang diteruskan.
         Icon(icon, color: color),
         const SizedBox(width: 10),
         Expanded(
@@ -290,9 +348,11 @@ class _SummaryCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
+                // Angka utama pada kartu ringkasan.
                 value,
                 style: AppTextStyle.headingSmall.copyWith(fontSize: 18),
               ),
+              // Keterangan untuk angka utama.
               Text(label, style: AppTextStyle.bodySmall.copyWith(fontSize: 11)),
             ],
           ),
@@ -302,31 +362,41 @@ class _SummaryCard extends StatelessWidget {
   );
 }
 
+// Baris untuk menampilkan satu catatan hasil pemeriksaan file.
 class _NoteTile extends StatelessWidget {
+  // Isi catatan yang perlu ditinjau.
   final String text;
 
+  // Membuat baris catatan dari teks yang diberikan.
   const _NoteTile({required this.text});
 
   @override
+  // Tampilkan ikon peringatan dan teks catatan.
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 6),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Ikon informasi untuk menandai catatan.
         const Icon(Icons.info_outline, size: 16, color: AppColors.warning),
         const SizedBox(width: 8),
+        // Biarkan teks menggunakan sisa lebar yang tersedia.
         Expanded(child: Text(text, style: AppTextStyle.bodySmall)),
       ],
     ),
   );
 }
 
+// Kartu contoh jadwal yang berhasil dibaca dari file.
 class _PreviewScheduleCard extends StatelessWidget {
+  // Data jadwal yang akan ditampilkan.
   final JadwalPelajaran jadwal;
 
+  // Membuat kartu pratinjau dari satu jadwal.
   const _PreviewScheduleCard({required this.jadwal});
 
   @override
+  // Tampilkan hari, waktu, mata pelajaran, guru, dan kelas jika tersedia.
   Widget build(BuildContext context) => Container(
     margin: const EdgeInsets.only(bottom: 8),
     padding: const EdgeInsets.all(12),
@@ -336,6 +406,7 @@ class _PreviewScheduleCard extends StatelessWidget {
     ),
     child: Row(
       children: [
+        // Tampilkan hari dan rentang waktu pada kolom tetap.
         SizedBox(
           width: 76,
           child: Text(
@@ -344,15 +415,18 @@ class _PreviewScheduleCard extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 10),
+        // Tampilkan informasi pelajaran dan pengajarnya.
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
+                // Nama mata pelajaran pada jadwal.
                 jadwal.mataPelajaran,
                 style: AppTextStyle.headingSmall.copyWith(fontSize: 14),
               ),
               Text(
+                // Gabungkan kelas jika ada dengan nama guru.
                 [
                   if (jadwal.kelas != null) 'Kelas ${jadwal.kelas}',
                   jadwal.guru,
