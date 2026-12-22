@@ -167,62 +167,126 @@ class _DataGuruPageState extends State<DataGuruPage> {
 
   /// Menampilkan dialog konfirmasi sebelum menghapus data [guru] dari server.
   void _confirmDelete(GuruItem guru) {
-    showDialog(
+    showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.white,
-        title: Text(
-          'Hapus Guru',
-          style: AppTextStyle.headingSmall.copyWith(fontSize: 18),
-        ),
-        content: Text(
-          'Yakin ingin menghapus ${guru.nama}?',
-          style: AppTextStyle.bodyMedium.copyWith(fontSize: 15),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal', style: TextStyle(fontSize: 15)),
-          ),
-          TextButton(
-            onPressed: () async {
-              Navigator.pop(ctx);
-              // Jika item belum memiliki ID server, cukup hapus dari list lokal.
-              if (guru.id == null) {
-                setState(() => _guruList.remove(guru));
-                return;
-              }
-
-              try {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Menghapus data guru...'),
-                    duration: Duration(seconds: 1),
-                  ),
-                );
-                // Hapus data guru di backend lewat DELETE /guru/{id} lalu refresh daftar.
-                await _guruService.delete(guru.id!);
-                if (!mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Data guru berhasil dihapus')),
-                );
-                _fetchGuruList();
-              } catch (e) {
-                if (!mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(e.toString().replaceFirst('Exception: ', '')),
-                    backgroundColor: AppColors.error,
-                  ),
-                );
-              }
-            },
-            child: const Text(
-              'Hapus',
-              style: TextStyle(color: AppColors.error, fontSize: 15),
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        contentPadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: const BoxDecoration(
+                color: Color(0xFFFEE2E2),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.delete_outline_rounded,
+                color: AppColors.error,
+                size: 28,
+              ),
             ),
-          ),
-        ],
+            const SizedBox(height: 16),
+            Text(
+              'Hapus Data Guru?',
+              textAlign: TextAlign.center,
+              style: AppTextStyle.headingSmall.copyWith(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF1F2937),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Apakah Anda yakin ingin menghapus data "${guru.nama}"? Tindakan ini tidak dapat dibatalkan.',
+              textAlign: TextAlign.center,
+              style: AppTextStyle.bodyMedium.copyWith(
+                fontSize: 13.5,
+                color: const Color(0xFF6B7280),
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 22),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF374151),
+                      side: const BorderSide(color: Color(0xFFD1D5DB)),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text(
+                      'Batal',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () async {
+                      Navigator.pop(ctx);
+                      // Jika item belum memiliki ID server, cukup hapus dari list lokal.
+                      if (guru.id == null) {
+                        setState(() => _guruList.remove(guru));
+                        return;
+                      }
+
+                      try {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Menghapus data guru...'),
+                            duration: Duration(seconds: 1),
+                          ),
+                        );
+                        // Hapus data guru di backend lewat DELETE /guru/{id} lalu refresh daftar.
+                        await _guruService.delete(guru.id!);
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Data guru berhasil dihapus'),
+                          ),
+                        );
+                        _fetchGuruList();
+                      } catch (e) {
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              e.toString().replaceFirst('Exception: ', ''),
+                            ),
+                            backgroundColor: AppColors.error,
+                          ),
+                        );
+                      }
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.error,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text(
+                      'Hapus',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -233,88 +297,151 @@ class _DataGuruPageState extends State<DataGuruPage> {
     final data = _filtered;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.white,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        titleSpacing: 0,
-        toolbarHeight: 64,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back,
-            color: AppColors.textPrimary,
-            size: 28,
+      backgroundColor: const Color(0xFFF4F6F9),
+      body: Column(
+        children: [
+          // Header gradien hijau melengkung
+          Container(
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFF157A4F), Color(0xFF22A06B)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.vertical(
+                bottom: Radius.circular(24),
+              ),
+            ),
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 10, 16, 18),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(
+                        Icons.arrow_back_rounded,
+                        color: Colors.white,
+                        size: 24,
+                      ),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Data Guru',
+                            style: AppTextStyle.headingSmall.copyWith(
+                              fontSize: 19,
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            '${_guruList.length} guru terdaftar',
+                            style: AppTextStyle.bodySmall.copyWith(
+                              fontSize: 12,
+                              color: Colors.white.withValues(alpha: 0.85),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _openTambah,
+                      icon: const Icon(Icons.add_rounded, size: 18),
+                      label: const Text('Tambah'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: BorderSide(
+                          color: Colors.white.withValues(alpha: 0.55),
+                        ),
+                        backgroundColor: Colors.white.withValues(alpha: 0.14),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        minimumSize: const Size(0, 36),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        visualDensity: VisualDensity.compact,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          'Data Guru',
-          style: AppTextStyle.headingSmall.copyWith(fontSize: 20),
-        ),
-        // Tombol "+ Tambah" di kanan AppBar untuk membuka form tambah guru.
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 20),
-            child: Center(
-              child: SizedBox(
-                height: 40,
-                child: ElevatedButton(
-                  onPressed: _openTambah,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: AppColors.white,
-                    elevation: 2,
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    minimumSize: Size.zero,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
+
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              child: Column(
+                children: [
+                  // Kolom pencarian real-time berdasarkan nama, mapel, atau NIP/NUPTK.
+                  Container(
+                    height: 50,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFE5E7EB)),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x08000000),
+                          blurRadius: 10,
+                          offset: Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: TextField(
+                      controller: _searchController,
+                      onChanged: (v) => setState(() => _keyword = v),
+                      style: AppTextStyle.bodyLarge.copyWith(fontSize: 14.5),
+                      textAlignVertical: TextAlignVertical.center,
+                      decoration: InputDecoration(
+                        hintText: 'Cari nama guru, mapel, atau NIP...',
+                        hintStyle: AppTextStyle.hint.copyWith(fontSize: 14),
+                        prefixIcon: const Icon(
+                          Icons.search_rounded,
+                          size: 22,
+                          color: Color(0xFF6B7280),
+                        ),
+                        suffixIcon: _keyword.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(
+                                  Icons.close_rounded,
+                                  size: 20,
+                                  color: Color(0xFF9CA3AF),
+                                ),
+                                onPressed: () {
+                                  _searchController.clear();
+                                  setState(() => _keyword = '');
+                                },
+                              )
+                            : null,
+                        border: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 12,
+                        ),
+                      ),
                     ),
                   ),
-                  child: Text(
-                    '+ Tambah',
-                    style: AppTextStyle.button.copyWith(fontSize: 15),
+                  const SizedBox(height: 16),
+
+                  // Area daftar guru (loading, error, kosong, atau list kartu guru).
+                  Expanded(
+                    child: _buildContent(data),
                   ),
-                ),
+                ],
               ),
             ),
           ),
         ],
-      ),
-      body: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-        child: Column(
-          children: [
-            // Kolom pencarian real-time berdasarkan nama, mapel, atau NIP/NUPTK.
-            Container(
-              height: 54,
-              decoration: _cardDecoration(radius: 12),
-              child: TextField(
-                controller: _searchController,
-                onChanged: (v) => setState(() => _keyword = v),
-                style: AppTextStyle.bodyLarge.copyWith(fontSize: 16),
-                textAlignVertical: TextAlignVertical.center,
-                decoration: InputDecoration(
-                  hintText: 'Cari nama guru / mapel...',
-                  hintStyle: AppTextStyle.hint.copyWith(fontSize: 16),
-                  prefixIcon: const Icon(
-                    Icons.search,
-                    size: 26,
-                    color: AppColors.textPrimary,
-                  ),
-                  border: InputBorder.none,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                ),
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // Area daftar guru (loading, error, kosong, atau list kartu guru).
-            Expanded(
-              child: _buildContent(data),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -430,22 +557,45 @@ class _GuruCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final initial = guru.nama.trim().isNotEmpty
+        ? guru.nama.trim()[0].toUpperCase()
+        : 'G';
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-      decoration: _cardDecoration(),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0A000000),
+            blurRadius: 10,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
       child: Row(
         children: [
-          // Avatar placeholder guru
+          // Avatar inisial guru
           Container(
-            width: 52,
-            height: 52,
-            decoration: const BoxDecoration(
-              color: Color(0xFFE5E7EB),
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: const Color(0xFF157A4F).withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.person, size: 36, color: Color(0xFF374151)),
+            alignment: Alignment.center,
+            child: Text(
+              initial,
+              style: AppTextStyle.headingSmall.copyWith(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF157A4F),
+              ),
+            ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 12),
           // Informasi nama, mata pelajaran, dan NIP/NUPTK guru
           Expanded(
             child: Column(
@@ -455,14 +605,36 @@ class _GuruCard extends StatelessWidget {
                   guru.nama,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyle.headingSmall.copyWith(fontSize: 17),
+                  style: AppTextStyle.headingSmall.copyWith(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF1F2937),
+                  ),
                 ),
                 const SizedBox(height: 3),
-                Text(
-                  guru.mapel.isNotEmpty ? 'Guru ${guru.mapel}' : 'Guru Pengajar',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyle.bodySmall.copyWith(fontSize: 13),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.menu_book_rounded,
+                      size: 13,
+                      color: Color(0xFF157A4F),
+                    ),
+                    const SizedBox(width: 5),
+                    Expanded(
+                      child: Text(
+                        guru.mapel.isNotEmpty
+                            ? guru.mapel
+                            : 'Guru Pengajar',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyle.bodySmall.copyWith(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                          color: const Color(0xFF4B5563),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 if (guru.nipNuptk.isNotEmpty) ...[
                   const SizedBox(height: 2),
@@ -471,8 +643,8 @@ class _GuruCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyle.bodySmall.copyWith(
-                      fontSize: 11,
-                      color: AppColors.textSecondary,
+                      fontSize: 11.5,
+                      color: const Color(0xFF6B7280),
                     ),
                   ),
                 ],
@@ -482,30 +654,48 @@ class _GuruCard extends StatelessWidget {
           const SizedBox(width: 8),
           // Badge status Aktif (hijau) atau Nonaktif (merah)
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
               color: guru.aktif
-                  ? AppColors.primaryLight
+                  ? const Color(0xFFDCFCE7)
                   : const Color(0xFFFEE2E2),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(20),
             ),
-            child: Text(
-              guru.aktif ? 'Aktif' : 'Nonaktif',
-              style: AppTextStyle.bodySmall.copyWith(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: guru.aktif ? AppColors.primary : AppColors.error,
-              ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: guru.aktif
+                        ? const Color(0xFF16A34A)
+                        : AppColors.error,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  guru.aktif ? 'Aktif' : 'Nonaktif',
+                  style: AppTextStyle.bodySmall.copyWith(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: guru.aktif
+                        ? const Color(0xFF16A34A)
+                        : AppColors.error,
+                  ),
+                ),
+              ],
             ),
           ),
           // Menu titik tiga (PopupMenuButton) untuk memilih aksi Edit atau Hapus
           PopupMenuButton<String>(
             color: AppColors.white,
-            padding: const EdgeInsets.all(4),
+            padding: EdgeInsets.zero,
             icon: const Icon(
-              Icons.more_vert,
-              size: 28,
-              color: AppColors.textPrimary,
+              Icons.more_vert_rounded,
+              size: 22,
+              color: Color(0xFF6B7280),
             ),
             onSelected: (v) {
               if (v == 'edit') onEdit();
@@ -514,21 +704,41 @@ class _GuruCard extends StatelessWidget {
             itemBuilder: (_) => [
               PopupMenuItem(
                 value: 'edit',
-                height: 48,
-                child: Text(
-                  'Edit',
-                  style: AppTextStyle.bodyMedium.copyWith(fontSize: 15),
+                height: 44,
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.edit_outlined,
+                      size: 18,
+                      color: Color(0xFF374151),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      'Edit',
+                      style: AppTextStyle.bodyMedium.copyWith(fontSize: 14),
+                    ),
+                  ],
                 ),
               ),
               PopupMenuItem(
                 value: 'hapus',
-                height: 48,
-                child: Text(
-                  'Hapus',
-                  style: AppTextStyle.bodyMedium.copyWith(
-                    fontSize: 15,
-                    color: AppColors.error,
-                  ),
+                height: 44,
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.delete_outline_rounded,
+                      size: 18,
+                      color: AppColors.error,
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      'Hapus',
+                      style: AppTextStyle.bodyMedium.copyWith(
+                        fontSize: 14,
+                        color: AppColors.error,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
