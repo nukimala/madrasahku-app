@@ -52,66 +52,127 @@ class _AdminProfilePageState extends State<AdminProfilePage> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: Text('Ubah Password', style: AppTextStyle.headingSmall),
-          content: Form(
-            key: formKey,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Minta password saat ini sebagai verifikasi akun.
-                  _PasswordField(
-                    controller: currentPasswordController,
-                    label: 'Password saat ini',
-                    obscureText: obscurePasswords,
-                    onToggleVisibility: () => setDialogState(
-                      () => obscurePasswords = !obscurePasswords,
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          contentPadding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+          content: SizedBox(
+            width: 340,
+            child: Form(
+              key: formKey,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFDCFCE7),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.lock_outline_rounded,
+                        color: Color(0xFF157A4F),
+                        size: 26,
+                      ),
                     ),
-                    validator: (value) => value == null || value.isEmpty
-                        ? 'Password saat ini wajib diisi'
-                        : null,
-                  ),
-                  const SizedBox(height: 16),
-                  // Minta password baru dan pastikan panjangnya mencukupi.
-                  _PasswordField(
-                    controller: newPasswordController,
-                    label: 'Password baru',
-                    obscureText: obscurePasswords,
-                    onToggleVisibility: () => setDialogState(
-                      () => obscurePasswords = !obscurePasswords,
+                    const SizedBox(height: 14),
+                    Text(
+                      'Ubah Password',
+                      style: AppTextStyle.headingSmall.copyWith(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF1F2937),
+                      ),
                     ),
-                    validator: (value) {
-                      if (value == null || value.length < 6) {
-                        return 'Password minimal 6 karakter';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  // Pastikan konfirmasi sama dengan password baru.
-                  _PasswordField(
-                    controller: confirmPasswordController,
-                    label: 'Konfirmasi password baru',
-                    obscureText: obscurePasswords,
-                    onToggleVisibility: () => setDialogState(
-                      () => obscurePasswords = !obscurePasswords,
+                    const SizedBox(height: 4),
+                    Text(
+                      'Masukkan password lama dan password baru Anda',
+                      textAlign: TextAlign.center,
+                      style: AppTextStyle.bodySmall.copyWith(
+                        fontSize: 12.5,
+                        color: const Color(0xFF6B7280),
+                      ),
                     ),
-                    validator: (value) => value != newPasswordController.text
-                        ? 'Konfirmasi password tidak sama'
-                        : null,
-                  ),
-                ],
+                    const SizedBox(height: 20),
+                    _PasswordField(
+                      controller: currentPasswordController,
+                      label: 'Password saat ini',
+                      obscureText: obscurePasswords,
+                      onToggleVisibility: () => setDialogState(
+                        () => obscurePasswords = !obscurePasswords,
+                      ),
+                      validator: (value) => value == null || value.isEmpty
+                          ? 'Password saat ini wajib diisi'
+                          : null,
+                    ),
+                    const SizedBox(height: 14),
+                    _PasswordField(
+                      controller: newPasswordController,
+                      label: 'Password baru',
+                      obscureText: obscurePasswords,
+                      onToggleVisibility: () => setDialogState(
+                        () => obscurePasswords = !obscurePasswords,
+                      ),
+                      validator: (value) {
+                        if (value == null || value.length < 6) {
+                          return 'Password minimal 6 karakter';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                    _PasswordField(
+                      controller: confirmPasswordController,
+                      label: 'Konfirmasi password baru',
+                      obscureText: obscurePasswords,
+                      onToggleVisibility: () => setDialogState(
+                        () => obscurePasswords = !obscurePasswords,
+                      ),
+                      validator: (value) => value != newPasswordController.text
+                          ? 'Konfirmasi password tidak sama'
+                          : null,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
+          actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
           actions: [
-            // Tutup dialog tanpa menyimpan perubahan.
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Batal'),
-            ),
-            // Validasi lalu kirim password baru ke layanan autentikasi.
-            ElevatedButton(
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop(dialogContext, false),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF374151),
+                      side: const BorderSide(color: Color(0xFFD1D5DB)),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text(
+                      'Batal',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF157A4F),
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
               onPressed: () async {
                 // Hentikan proses jika ada kolom yang tidak valid.
                 if (!formKey.currentState!.validate()) return;
@@ -134,21 +195,25 @@ class _AdminProfilePageState extends State<AdminProfilePage> {
                 // Tutup dialog dengan hasil berhasil.
                 Navigator.pop(dialogContext, true);
               },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: AppColors.white,
+              child: const Text(
+                'Simpan',
+                style: TextStyle(fontWeight: FontWeight.w600),
               ),
-              child: const Text('Simpan'),
+            ),
+                ),
+              ],
             ),
           ],
         ),
       ),
     );
 
-    // Lepaskan controller setelah dialog ditutup.
-    currentPasswordController.dispose();
-    newPasswordController.dispose();
-    confirmPasswordController.dispose();
+    // Lepaskan controller setelah animasi penutupan dialog selesai.
+    Future.delayed(const Duration(milliseconds: 300), () {
+      currentPasswordController.dispose();
+      newPasswordController.dispose();
+      confirmPasswordController.dispose();
+    });
     // Tampilkan konfirmasi hanya jika password berhasil diubah.
     if (saved == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -163,24 +228,88 @@ class _AdminProfilePageState extends State<AdminProfilePage> {
     final shouldLogout = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('Keluar dari akun?', style: AppTextStyle.headingSmall),
-        content: Text(
-          'Kamu perlu masuk kembali untuk mengakses beranda admin.',
-          style: AppTextStyle.bodyMedium,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Batal'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text(
-              'Keluar',
-              style: TextStyle(color: AppColors.error),
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        contentPadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: const BoxDecoration(
+                color: Color(0xFFFEE2E2),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.logout_rounded,
+                color: AppColors.error,
+                size: 28,
+              ),
             ),
-          ),
-        ],
+            const SizedBox(height: 16),
+            Text(
+              'Keluar dari Akun?',
+              textAlign: TextAlign.center,
+              style: AppTextStyle.headingSmall.copyWith(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF1F2937),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Anda perlu masuk kembali untuk mengakses beranda admin.',
+              textAlign: TextAlign.center,
+              style: AppTextStyle.bodyMedium.copyWith(
+                fontSize: 13.5,
+                color: const Color(0xFF6B7280),
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 22),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop(dialogContext, false),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF374151),
+                      side: const BorderSide(color: Color(0xFFD1D5DB)),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text(
+                      'Batal',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.pop(dialogContext, true),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.error,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text(
+                      'Keluar',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
     // Batalkan jika pengguna menolak atau halaman sudah tidak aktif.
@@ -200,65 +329,123 @@ class _AdminProfilePageState extends State<AdminProfilePage> {
     // Ambil data profil terbaru dari layanan autentikasi.
     final profile = _authService.adminProfile;
 
-    // Kerangka halaman profil dengan warna latar tema.
     return Scaffold(
-      backgroundColor: AppColors.background,
-      // Bilah atas berisi tombol kembali dan judul halaman.
-      appBar: AppBar(
-        backgroundColor: AppColors.white,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        titleSpacing: 0,
-        toolbarHeight: 64,
-        leading: IconButton(
-          // Tampilkan ikon untuk kembali ke halaman sebelumnya.
-          icon: const Icon(
-            Icons.arrow_back,
-            color: AppColors.textPrimary,
-            size: 28,
+      backgroundColor: const Color(0xFFF4F6F9),
+      body: Column(
+        children: [
+          // Header gradien hijau melengkung
+          Container(
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFF157A4F), Color(0xFF22A06B)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.vertical(
+                bottom: Radius.circular(24),
+              ),
+            ),
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 10, 16, 18),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(
+                        Icons.arrow_back_rounded,
+                        color: Colors.white,
+                        size: 24,
+                      ),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Profil Admin',
+                      style: AppTextStyle.headingSmall.copyWith(
+                        fontSize: 19,
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
-          // Tutup halaman profil.
-          onPressed: () => Navigator.pop(context),
-        ),
-        // Tampilkan judul halaman.
-        title: Text(
-          'Profil',
-          style: AppTextStyle.headingSmall.copyWith(fontSize: 20),
-        ),
-      ),
-      // Hindari area sistem dan sediakan daftar yang dapat digulir.
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-          children: [
-            // Tampilkan ringkasan profil administrator.
-            _ProfileHero(name: profile.namaLengkap),
-            const SizedBox(height: 28),
-            // Kelompokkan informasi identitas admin.
-            const _SectionHeading('Informasi Admin'),
-            // Tampilkan nilai profil yang tersedia.
-            _InfoRow(label: 'Nama Lengkap', value: profile.namaLengkap),
-            _InfoRow(label: 'Email', value: profile.email),
-            _InfoRow(label: 'Username', value: profile.username),
-            _InfoRow(label: 'No. Telepon', value: profile.nomorTelepon),
-            const SizedBox(height: 28),
-            // Kelompokkan tindakan pengaturan akun.
-            const _SectionHeading('Pengaturan Akun'),
-            // Buka formulir untuk mengubah data profil.
-            _SettingRow(
-              icon: Icons.person_outline,
-              label: 'Ubah Profil',
-              onTap: _editProfile,
-            ),
-            // Buka dialog untuk mengganti password.
-            _SettingRow(
-              icon: Icons.lock_outline,
-              label: 'Ubah Password',
-              onTap: _changePassword,
-            ),
-            // Konfirmasi dan akhiri sesi admin.
-            _SettingRow(icon: Icons.logout, label: 'Keluar', onTap: _logout),
-            const SizedBox(height: 24),
+          Expanded(
+            child: SafeArea(
+              top: false,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+                children: [
+                  _ProfileHero(name: profile.namaLengkap),
+                  const SizedBox(height: 22),
+                  const _SectionHeading('Informasi Admin'),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: const Color(0xFFE5E7EB)),
+                    ),
+                    child: Column(
+                      children: [
+                        _InfoRow(
+                          label: 'Nama Lengkap',
+                          value: profile.namaLengkap,
+                        ),
+                        const Divider(height: 1, color: Color(0xFFF3F4F6)),
+                        _InfoRow(label: 'Email', value: profile.email),
+                        const Divider(height: 1, color: Color(0xFFF3F4F6)),
+                        _InfoRow(label: 'Username', value: profile.username),
+                        const Divider(height: 1, color: Color(0xFFF3F4F6)),
+                        _InfoRow(
+                          label: 'No. Telepon',
+                          value: profile.nomorTelepon,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+                  const _SectionHeading('Pengaturan Akun'),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: const Color(0xFFE5E7EB)),
+                    ),
+                    child: Column(
+                      children: [
+                        _SettingRow(
+                          icon: Icons.person_outline_rounded,
+                          label: 'Ubah Profil',
+                          onTap: _editProfile,
+                        ),
+                        const Divider(height: 1, color: Color(0xFFF3F4F6)),
+                        _SettingRow(
+                          icon: Icons.lock_outline_rounded,
+                          label: 'Ubah Password',
+                          onTap: _changePassword,
+                        ),
+                        const Divider(height: 1, color: Color(0xFFF3F4F6)),
+                        _SettingRow(
+                          icon: Icons.logout_rounded,
+                          label: 'Keluar',
+                          onTap: _logout,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
             // Tombol utama untuk membuka formulir edit profil.
             SizedBox(
               height: 54,
@@ -282,6 +469,9 @@ class _AdminProfilePageState extends State<AdminProfilePage> {
           ],
         ),
       ),
+    ),
+        ],
+      ),
     );
   }
 }
@@ -294,33 +484,60 @@ class _ProfileHero extends StatelessWidget {
   const _ProfileHero({required this.name});
 
   @override
-  // Tampilkan ikon profil, nama, dan peran admin.
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    padding: const EdgeInsets.symmetric(vertical: 28),
-    decoration: _cardDecoration(),
+    padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 16),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: const Color(0xFFE5E7EB)),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x0A000000),
+          blurRadius: 12,
+          offset: Offset(0, 4),
+        ),
+      ],
+    ),
     child: Column(
       children: [
-        // Avatar ikon sederhana untuk profil admin.
         Container(
-          width: 96,
-          height: 96,
-          decoration: const BoxDecoration(
-            color: Color(0xFFE5E7EB),
+          width: 80,
+          height: 80,
+          decoration: BoxDecoration(
+            color: const Color(0xFF157A4F).withValues(alpha: 0.12),
             shape: BoxShape.circle,
           ),
-          child: const Icon(Icons.person, size: 68, color: Color(0xFF777777)),
+          child: const Icon(
+            Icons.person_rounded,
+            size: 46,
+            color: Color(0xFF157A4F),
+          ),
         ),
         const SizedBox(height: 12),
-        // Tampilkan nama lengkap admin.
-        Text(name, style: AppTextStyle.headingSmall.copyWith(fontSize: 20)),
-        const SizedBox(height: 4),
-        // Tampilkan peran akun.
         Text(
-          'Administrator',
-          style: AppTextStyle.bodyLarge.copyWith(
-            color: AppColors.primary,
-            fontWeight: FontWeight.w600,
+          name,
+          textAlign: TextAlign.center,
+          style: AppTextStyle.headingSmall.copyWith(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: const Color(0xFF1F2937),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+          decoration: BoxDecoration(
+            color: const Color(0xFFDCFCE7),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Text(
+            'Administrator',
+            style: AppTextStyle.bodySmall.copyWith(
+              fontSize: 12,
+              color: const Color(0xFF157A4F),
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ],
@@ -369,32 +586,30 @@ class _InfoRow extends StatelessWidget {
   const _InfoRow({required this.label, required this.value});
 
   @override
-  // Susun label di kiri dan nilai rata kanan.
-  Widget build(BuildContext context) => Container(
-    constraints: const BoxConstraints(minHeight: 52),
-    padding: const EdgeInsets.symmetric(vertical: 12),
-    decoration: const BoxDecoration(
-      border: Border(bottom: BorderSide(color: AppColors.border)),
-    ),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 14),
     child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        // Beri ruang untuk label informasi.
-        Expanded(
-          child: Text(
-            label,
-            style: AppTextStyle.bodyLarge.copyWith(
-              color: AppColors.textSecondary,
-            ),
+        Text(
+          label,
+          style: AppTextStyle.bodyMedium.copyWith(
+            fontSize: 13.5,
+            color: const Color(0xFF6B7280),
           ),
         ),
-        const SizedBox(width: 12),
-        // Tampilkan nilai di sisi kanan dan izinkan teks membungkus.
-        Flexible(
+        const SizedBox(width: 16),
+        Expanded(
           child: Text(
             value,
             textAlign: TextAlign.right,
-            style: AppTextStyle.bodyLarge,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyle.bodyMedium.copyWith(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
+              color: const Color(0xFF1F2937),
+            ),
           ),
         ),
       ],
