@@ -83,33 +83,54 @@ class _EditAdminProfilePageState extends State<EditAdminProfilePage> {
   @override
   // Bangun formulir edit beserta tombol simpan.
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.background,
-    // Bilah atas berisi tombol kembali dan judul halaman.
-    appBar: AppBar(
-      backgroundColor: AppColors.white,
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      titleSpacing: 0,
-      toolbarHeight: 64,
-      leading: IconButton(
-        // Tampilkan ikon untuk kembali ke halaman sebelumnya.
-        icon: const Icon(
-          Icons.arrow_back,
-          color: AppColors.textPrimary,
-          size: 28,
+    backgroundColor: const Color(0xFFF4F6F9),
+    body: Column(
+      children: [
+        // Header gradien hijau melengkung
+        Container(
+          width: double.infinity,
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF157A4F), Color(0xFF22A06B)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.vertical(
+              bottom: Radius.circular(24),
+            ),
+          ),
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(8, 10, 16, 18),
+              child: Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(
+                      Icons.arrow_back_rounded,
+                      color: Colors.white,
+                      size: 24,
+                    ),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    'Edit Profil',
+                    style: AppTextStyle.headingSmall.copyWith(
+                      fontSize: 19,
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
-        // Tutup formulir tanpa menyimpan.
-        onPressed: () => Navigator.pop(context),
-      ),
-      // Tampilkan judul formulir.
-      title: Text(
-        'Edit Profil',
-        style: AppTextStyle.headingSmall.copyWith(fontSize: 20),
-      ),
-    ),
-    // Jaga konten dari area sistem pada perangkat.
-    body: SafeArea(
-      child: Column(
+        Expanded(
+          child: SafeArea(
+            top: false,
+            child: Column(
         children: [
           // Gunakan sisa ruang untuk formulir yang dapat digulir.
           Expanded(
@@ -203,6 +224,9 @@ class _EditAdminProfilePageState extends State<EditAdminProfilePage> {
           ),
         ],
       ),
+    ),
+        ),
+      ],
     ),
   );
 }

@@ -220,7 +220,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
                                               ),
                                               const SizedBox(height: 2),
                                               Text(
-                                                'Administrator',
+                                                profile.namaLengkap,
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
                                                 style: AppTextStyle.headingSmall

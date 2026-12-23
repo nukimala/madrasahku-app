@@ -85,18 +85,54 @@ class _PratinjauImporJadwalPageState extends State<PratinjauImporJadwalPage> {
   @override
   // Bangun halaman pratinjau dan tombol untuk membatalkan atau mengganti jadwal.
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.background,
-    appBar: AppBar(
-      // Gunakan warna dan elevasi sesuai tampilan aplikasi.
-      backgroundColor: AppColors.white,
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      // Tampilkan judul pratinjau impor.
-      title: Text('Pratinjau impor', style: AppTextStyle.headingSmall),
-    ),
-    // Jaga konten dari area sistem pada perangkat.
-    body: SafeArea(
-      child: Column(
+    backgroundColor: const Color(0xFFF4F6F9),
+    body: Column(
+      children: [
+        // Header gradien hijau melengkung
+        Container(
+          width: double.infinity,
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF157A4F), Color(0xFF22A06B)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.vertical(
+              bottom: Radius.circular(24),
+            ),
+          ),
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(8, 10, 16, 18),
+              child: Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(
+                      Icons.arrow_back_rounded,
+                      color: Colors.white,
+                      size: 24,
+                    ),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    'Pratinjau Impor',
+                    style: AppTextStyle.headingSmall.copyWith(
+                      fontSize: 19,
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: SafeArea(
+            top: false,
+            child: Column(
         children: [
           // Gunakan ruang utama untuk ringkasan dan contoh data impor.
           Expanded(
@@ -259,6 +295,9 @@ class _PratinjauImporJadwalPageState extends State<PratinjauImporJadwalPage> {
           ),
         ],
       ),
+    ),
+        ),
+      ],
     ),
   );
 }

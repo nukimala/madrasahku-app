@@ -265,26 +265,88 @@ class _DataJadwalPageState extends State<DataJadwalPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.white,
-        title: Text('Hapus jadwal?', style: AppTextStyle.headingSmall),
-        content: Text(
-          '${jadwal.mataPelajaran} · ${jadwal.hari.label} · '
-          '${jadwal.tampilanWaktu}',
-          style: AppTextStyle.bodyMedium,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Batal'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text(
-              'Hapus',
-              style: TextStyle(color: AppColors.error),
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        contentPadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: const BoxDecoration(
+                color: Color(0xFFFEE2E2),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.delete_outline_rounded,
+                color: AppColors.error,
+                size: 28,
+              ),
             ),
-          ),
-        ],
+            const SizedBox(height: 16),
+            Text(
+              'Hapus Jadwal?',
+              textAlign: TextAlign.center,
+              style: AppTextStyle.headingSmall.copyWith(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF1F2937),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '${jadwal.mataPelajaran} · ${jadwal.hari.label} · ${jadwal.tampilanWaktu}',
+              textAlign: TextAlign.center,
+              style: AppTextStyle.bodyMedium.copyWith(
+                fontSize: 13.5,
+                color: const Color(0xFF6B7280),
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 22),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop(dialogContext, false),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF374151),
+                      side: const BorderSide(color: Color(0xFFD1D5DB)),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text(
+                      'Batal',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.pop(dialogContext, true),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.error,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text(
+                      'Hapus',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
     // Hapus hanya jika disetujui dan halaman masih aktif.
@@ -311,24 +373,88 @@ class _DataJadwalPageState extends State<DataJadwalPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.white,
-        title: Text('Hapus semua jadwal?', style: AppTextStyle.headingSmall),
-        content: const Text(
-          'Semua jadwal dari seluruh tahun ajaran dan semester akan dihapus.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Batal'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text(
-              'Hapus semua',
-              style: TextStyle(color: AppColors.error),
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        contentPadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: const BoxDecoration(
+                color: Color(0xFFFEE2E2),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.delete_sweep_outlined,
+                color: AppColors.error,
+                size: 28,
+              ),
             ),
-          ),
-        ],
+            const SizedBox(height: 16),
+            Text(
+              'Hapus Semua Jadwal?',
+              textAlign: TextAlign.center,
+              style: AppTextStyle.headingSmall.copyWith(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF1F2937),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Semua jadwal dari seluruh tahun ajaran dan semester akan dihapus permanen.',
+              textAlign: TextAlign.center,
+              style: AppTextStyle.bodyMedium.copyWith(
+                fontSize: 13.5,
+                color: const Color(0xFF6B7280),
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 22),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop(dialogContext, false),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF374151),
+                      side: const BorderSide(color: Color(0xFFD1D5DB)),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text(
+                      'Batal',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.pop(dialogContext, true),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.error,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text(
+                      'Hapus Semua',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
     // Lanjutkan hanya jika pengguna menyetujui.
@@ -396,78 +522,123 @@ class _DataJadwalPageState extends State<DataJadwalPage> {
     final days = filtered.map((item) => item.hari).toSet();
     final subjects = filtered.map((item) => item.mataPelajaran).toSet();
 
-    // Kerangka halaman dengan warna latar tema.
     return Scaffold(
-      backgroundColor: AppColors.background,
-      // Bilah atas menyediakan navigasi dan tindakan jadwal.
-      appBar: AppBar(
-        backgroundColor: AppColors.white,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        titleSpacing: 20,
-        toolbarHeight: 64,
-        leading: IconButton(
-          // Tampilkan ikon untuk kembali ke halaman sebelumnya.
-          icon: const Icon(
-            Icons.arrow_back,
-            color: AppColors.textPrimary,
-            size: 28,
-          ),
-          // Tutup halaman jadwal.
-          onPressed: () => Navigator.pop(context),
-        ),
-        // Tampilkan judul halaman.
-        title: Text(
-          'Jadwal',
-          style: AppTextStyle.headingSmall.copyWith(fontSize: 20),
-        ),
-        actions: [
-          // Buka alur pemilihan file Excel untuk impor jadwal.
-          TextButton.icon(
-            onPressed: _pilihFileExcel,
-            icon: const Icon(Icons.upload_file_outlined, size: 18),
-            label: const Text('Impor'),
-          ),
-          // Tampilkan tombol hapus semua jika ada jadwal tersimpan.
-          if (JadwalService.instance.jumlahJadwalTersimpan > 0)
-            IconButton(
-              tooltip: 'Hapus semua jadwal',
-              // Nonaktifkan tombol selama proses hapus semua berlangsung.
-              onPressed: _isDeletingAll ? null : _hapusSemuaJadwal,
-              // Tampilkan indikator proses atau ikon hapus.
-              icon: _isDeletingAll
-                  ? const SizedBox.square(
-                      dimension: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.delete_sweep_outlined),
-            ),
-          // Buka formulir untuk menambah jadwal baru.
-          IconButton(
-            tooltip: 'Tambah jadwal',
-            onPressed: _openForm,
-            icon: const Icon(Icons.add_circle_outline),
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      // Susun kontrol periode, filter, ringkasan, dan daftar jadwal secara vertikal.
+      backgroundColor: const Color(0xFFF4F6F9),
       body: Column(
         children: [
-          // Bagian header filter & ringkasan jadwal dibuat rapi dengan jarak dan ukuran teks yang konsisten
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Subjudul menggunakan bodyMedium (13px) agar seimbang dan mudah dibaca
-                Text(
-                  'Atur dan tinjau jadwal pelajaran',
-                  style: AppTextStyle.bodyMedium.copyWith(
-                    fontSize: 13,
-                    color: AppColors.textSecondary,
-                  ),
+          // Header gradien hijau melengkung
+          Container(
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFF157A4F), Color(0xFF22A06B)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.vertical(
+                bottom: Radius.circular(24),
+              ),
+            ),
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 10, 12, 16),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(
+                        Icons.arrow_back_rounded,
+                        color: Colors.white,
+                        size: 24,
+                      ),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Jadwal',
+                            style: AppTextStyle.headingSmall.copyWith(
+                              fontSize: 19,
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            '${schedules.length} jadwal pelajaran',
+                            style: AppTextStyle.bodySmall.copyWith(
+                              fontSize: 12,
+                              color: Colors.white.withValues(alpha: 0.85),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _pilihFileExcel,
+                      icon: const Icon(Icons.upload_file_outlined, size: 16),
+                      label: const Text('Impor'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: BorderSide(
+                          color: Colors.white.withValues(alpha: 0.5),
+                        ),
+                        backgroundColor: Colors.white.withValues(alpha: 0.14),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        minimumSize: const Size(0, 34),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        visualDensity: VisualDensity.compact,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                      ),
+                    ),
+                    if (JadwalService.instance.jumlahJadwalTersimpan > 0) ...[
+                      const SizedBox(width: 4),
+                      IconButton(
+                        tooltip: 'Hapus semua jadwal',
+                        onPressed: _isDeletingAll ? null : _hapusSemuaJadwal,
+                        icon: _isDeletingAll
+                            ? const SizedBox.square(
+                                dimension: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(
+                                Icons.delete_sweep_outlined,
+                                color: Colors.white,
+                              ),
+                      ),
+                    ],
+                    IconButton(
+                      tooltip: 'Tambah jadwal',
+                      onPressed: _openForm,
+                      icon: const Icon(
+                        Icons.add_circle_outline_rounded,
+                        color: Colors.white,
+                        size: 24,
+                      ),
+                    ),
+                  ],
                 ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                 const SizedBox(height: 14),
                 // Pilihan periode (Tahun Ajaran & Semester)
                 Row(
@@ -710,6 +881,9 @@ class _DataJadwalPageState extends State<DataJadwalPage> {
                     onDelete: _hapusJadwal,
                   ),
           ),
+        ],
+      ),
+    ),
         ],
       ),
     );
