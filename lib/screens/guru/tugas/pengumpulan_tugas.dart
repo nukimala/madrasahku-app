@@ -165,66 +165,74 @@ class _PengumpulanTugasPageState extends State<PengumpulanTugasPage> {
     final daftar = _hasil;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header dengan tombol refresh.
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  GestureDetector(
-                    onTap: () => Navigator.pop(context),
-                    child: const Padding(
-                      padding: EdgeInsets.only(top: 2),
-                      child: Icon(Icons.arrow_back, size: 22),
-                    ),
-                  ),
-
-                  const SizedBox(width: 12),
-
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          t.judul,
-                          style: AppTextStyle.headingSmall.copyWith(
-                            fontSize: 16,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Minggu ${widget.minggu} - ${widget.kelas} - '
-                          'Deadline ${formatTglJamPendek(t.deadline)}',
-                          style: AppTextStyle.bodySmall.copyWith(fontSize: 11),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // Tombol refresh
-                  if (widget.tugasItem != null)
-                    IconButton(
-                      onPressed: _loading ? null : _refreshData,
-                      icon: _loading
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.refresh, size: 22),
-                      tooltip: 'Refresh data pengumpulan',
-                    ),
-                ],
+      backgroundColor: const Color(0xFFF4F6F9),
+      body: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFF157A4F), Color(0xFF22A06B)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
-
-              const SizedBox(height: 18),
-
-              // Kolom cari.
+              borderRadius: BorderRadius.vertical(
+                bottom: Radius.circular(24),
+              ),
+            ),
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 10, 12, 18),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(
+                        Icons.arrow_back_rounded,
+                        color: Colors.white,
+                        size: 24,
+                      ),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            t.judul,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyle.headingSmall.copyWith(
+                              fontSize: 18,
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            'Pengumpulan Tugas',
+                            style: AppTextStyle.bodySmall.copyWith(
+                              fontSize: 12,
+                              color: Colors.white.withValues(alpha: 0.85),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Kolom cari.
               _Kotak(
                 child: TextField(
                   onChanged: (v) => setState(() => _query = v.trim()),
@@ -278,6 +286,9 @@ class _PengumpulanTugasPageState extends State<PengumpulanTugasPage> {
             ],
           ),
         ),
+      ),
+    ),
+        ],
       ),
     );
   }

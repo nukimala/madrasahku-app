@@ -120,27 +120,58 @@ class _PresensiKonfirmasiPageState extends State<PresensiKonfirmasiPage> {
         : 'Presensi Pulang Sekarang';
 
     return Scaffold(
-      backgroundColor: AppColors.white,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              InkWell(
-                onTap: () => Navigator.pop(context),
+      backgroundColor: const Color(0xFFF4F6F9),
+      body: Column(
+        children: [
+          // Header gradien hijau melengkung
+          Container(
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFF157A4F), Color(0xFF22A06B)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.vertical(
+                bottom: Radius.circular(24),
+              ),
+            ),
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 10, 16, 18),
                 child: Row(
                   children: [
-                    const Icon(Icons.arrow_back_ios_new, size: 16),
-                    const SizedBox(width: 12),
+                    IconButton(
+                      icon: const Icon(
+                        Icons.arrow_back_rounded,
+                        color: Colors.white,
+                        size: 24,
+                      ),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                    const SizedBox(width: 4),
                     Text(
-                      'Presensi',
-                      style: AppTextStyle.headingSmall.copyWith(fontSize: 15),
+                      'Konfirmasi Presensi',
+                      style: AppTextStyle.headingSmall.copyWith(
+                        fontSize: 19,
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
+            ),
+          ),
+          Expanded(
+            child: SafeArea(
+              top: false,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
               _kartu(
                 child: Text(
                   _guru,
@@ -314,6 +345,9 @@ class _PresensiKonfirmasiPageState extends State<PresensiKonfirmasiPage> {
             ],
           ),
         ),
+      ),
+    ),
+        ],
       ),
     );
   }

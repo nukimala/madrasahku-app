@@ -195,9 +195,10 @@ class _GuruHomePageState extends State<GuruHomePage> {
     ];
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: const Color(0xFFF4F6F9),
 
       body: SafeArea(
+        top: false,
         child: IndexedStack(index: _currentIndex, children: pages),
       ),
 
@@ -215,44 +216,63 @@ class _GuruHomePageState extends State<GuruHomePage> {
   Widget _buildHomeContent(List<JadwalPelajaran> todaySchedules) {
     return RefreshIndicator(
       onRefresh: _muatData,
+      color: const Color(0xFF157A4F),
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildHeader(),
-
-          const SizedBox(height: 20),
-
-          _buildPresensiCard(),
-
-          const SizedBox(height: 22),
-
-          // Aktivitas mengajar.
-          Text(
-            'Aktivitas Mengajar',
-            style: AppTextStyle.headingSmall.copyWith(fontSize: 14),
-          ),
-
-          const SizedBox(height: 12),
-
-          _buildAktivitas(jumlahJadwal: todaySchedules.length),
-
-          const SizedBox(height: 24),
-
-          // Jadwal pelajaran hari ini.
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Jadwal Pelajaran',
-                  style: AppTextStyle.headingSmall.copyWith(fontSize: 14),
+        padding: const EdgeInsets.only(bottom: 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                _buildHeader(),
+                Positioned(
+                  left: 20,
+                  right: 20,
+                  bottom: -56,
+                  child: _buildPresensiCard(),
                 ),
-              ),
+              ],
+            ),
+            const SizedBox(height: 68),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Aktivitas mengajar.
+                  Text(
+                    'Aktivitas Mengajar',
+                    style: AppTextStyle.headingSmall.copyWith(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF1F2937),
+                    ),
+                  ),
 
-              GestureDetector(
-                onTap: _openJadwal,
+                  const SizedBox(height: 12),
+
+                  _buildAktivitas(jumlahJadwal: todaySchedules.length),
+
+                  const SizedBox(height: 24),
+
+                  // Jadwal pelajaran hari ini.
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Jadwal Pelajaran',
+                          style: AppTextStyle.headingSmall.copyWith(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF1F2937),
+                          ),
+                        ),
+                      ),
+
+                      GestureDetector(
+                        onTap: _openJadwal,
                 child: const Text(
                   'Lihat semua',
                   style: TextStyle(
@@ -293,6 +313,9 @@ class _GuruHomePageState extends State<GuruHomePage> {
           ),
         ],
       ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -302,41 +325,114 @@ class _GuruHomePageState extends State<GuruHomePage> {
   // =====================================================
 
   Widget _buildHeader() {
-    return Row(
-      children: [
-        Container(
-          width: 56,
-          height: 56,
-          decoration: const BoxDecoration(
-            color: Color(0xFFE5E7EB),
-            shape: BoxShape.circle,
-          ),
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Color(0xFF157A4F), Color(0xFF22A06B)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
         ),
-
-        const SizedBox(width: 14),
-
-        Expanded(
+        borderRadius: BorderRadius.vertical(
+          bottom: Radius.circular(28),
+        ),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 114),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Assalamu’alaikum,',
-                style: AppTextStyle.bodySmall.copyWith(fontSize: 13),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.mosque_rounded,
+                    color: Colors.white,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'MadrasahKu',
+                    style: AppTextStyle.headingSmall.copyWith(
+                      color: Colors.white,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
               ),
-
-              Text(
-                AuthService.instance.currentTeacherName ?? 'Guru',
-                style: AppTextStyle.headingSmall.copyWith(fontSize: 18),
-              ),
-
-              Text(
-                'Guru',
-                style: AppTextStyle.bodySmall.copyWith(fontSize: 13),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.2),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.45),
+                        width: 1.5,
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.person,
+                      size: 28,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Assalamu’alaikum,',
+                          style: AppTextStyle.bodySmall.copyWith(
+                            fontSize: 12,
+                            color: Colors.white.withValues(alpha: 0.85),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          AuthService.instance.currentTeacherName ?? 'Guru',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyle.headingSmall.copyWith(
+                            fontSize: 17,
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            'Guru',
+                            style: AppTextStyle.bodySmall.copyWith(
+                              fontSize: 11,
+                              color: Colors.white,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
         ),
-      ],
+      ),
     );
   }
 
@@ -351,32 +447,26 @@ class _GuruHomePageState extends State<GuruHomePage> {
 
     return Container(
       width: double.infinity,
-      height: 160,
+      height: 152,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF35C979), Color(0xFF4ADE80)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+          colors: [Color(0xFF1F8A5B), Color(0xFFD4A024)],
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
         ),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF157A4F).withValues(alpha: 0.2),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
 
       child: Stack(
         children: [
-          // Gambar masjid sebagai background.
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: Image.asset(
-              'assets/image/masjid.png',
-              height: 150,
-              fit: BoxFit.contain,
-              alignment: Alignment.bottomCenter,
-            ),
-          ),
-
           // Judul dan status presensi.
           Positioned(
             left: 16,

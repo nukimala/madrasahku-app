@@ -355,17 +355,54 @@ class _TugasGuruPageState extends State<TugasGuruPage> {
   Widget build(BuildContext context) {
     final daftar = _hasil;
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Tugas',
-            style: AppTextStyle.headingSmall.copyWith(fontSize: 16),
+    return Column(
+      children: [
+        Container(
+          width: double.infinity,
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF157A4F), Color(0xFF22A06B)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.vertical(
+              bottom: Radius.circular(24),
+            ),
           ),
-
-          const SizedBox(height: 14),
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Tugas',
+                    style: AppTextStyle.headingSmall.copyWith(
+                      fontSize: 19,
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Pantau dan nilai tugas siswa',
+                    style: AppTextStyle.bodySmall.copyWith(
+                      fontSize: 12,
+                      color: Colors.white.withValues(alpha: 0.85),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
 
           // Filter kelas dan mata pelajaran.
           Row(
@@ -430,6 +467,9 @@ class _TugasGuruPageState extends State<TugasGuruPage> {
           ),
         ],
       ),
+    ),
+        ),
+      ],
     );
   }
 
@@ -438,10 +478,18 @@ class _TugasGuruPageState extends State<TugasGuruPage> {
     final terbuka = _terbuka.contains(t) || _query.isNotEmpty;
 
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: _topikBg,
-        borderRadius: BorderRadius.circular(12),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0A000000),
+            blurRadius: 10,
+            offset: Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         children: [

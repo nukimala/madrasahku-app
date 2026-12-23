@@ -226,21 +226,51 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // HEADER — sama persis dengan halaman lain
-          Text(
-            'Profil Guru',
-            style: AppTextStyle.headingSmall,
+    return Column(
+      children: [
+        Container(
+          width: double.infinity,
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF157A4F), Color(0xFF22A06B)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.vertical(
+              bottom: Radius.circular(24),
+            ),
           ),
-
-          const SizedBox(height: 14),
-
-          // SCROLL AREA
-          Expanded(
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Profil Guru',
+                    style: AppTextStyle.headingSmall.copyWith(
+                      fontSize: 19,
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Informasi akun dan data mengajar',
+                    style: AppTextStyle.bodySmall.copyWith(
+                      fontSize: 12,
+                      color: Colors.white.withValues(alpha: 0.85),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
             child: ListView(
               padding: const EdgeInsets.only(bottom: 90),
               children: [
@@ -311,8 +341,8 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
               ],
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
