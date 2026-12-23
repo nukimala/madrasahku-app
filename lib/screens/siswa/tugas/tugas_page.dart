@@ -187,34 +187,57 @@ class _TugasPageState extends State<TugasPage> {
     final isAktif = _selectedTab == 0;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header
-              Row(
-                children: [
-                  InkWell(
-                    onTap: _goHome,
-                    borderRadius: BorderRadius.circular(20),
-                    child: const Padding(
-                      padding: EdgeInsets.all(4),
-                      child: Icon(
-                        Icons.arrow_back,
-                        size: 22,
-                        color: AppColors.textPrimary,
+      backgroundColor: const Color(0xFFF4F6F9),
+      body: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFF157A4F), Color(0xFF22A06B)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.vertical(
+                bottom: Radius.circular(24),
+              ),
+            ),
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Daftar Tugas',
+                      style: AppTextStyle.headingSmall.copyWith(
+                        fontSize: 19,
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Text('Daftar Tugas', style: AppTextStyle.headingSmall),
-                ],
+                    const SizedBox(height: 2),
+                    Text(
+                      'Pantau tugas aktif, selesai, dan terlambat',
+                      style: AppTextStyle.bodySmall.copyWith(
+                        fontSize: 12,
+                        color: Colors.white.withValues(alpha: 0.85),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-
-              const SizedBox(height: 16),
+            ),
+          ),
+          Expanded(
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
 
               // Tab filter (Aktif | Selesai | Terlambat)
               Center(
@@ -268,6 +291,9 @@ class _TugasPageState extends State<TugasPage> {
             ],
           ),
         ),
+      ),
+    ),
+        ],
       ),
     );
   }

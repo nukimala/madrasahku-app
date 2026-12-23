@@ -41,41 +41,66 @@ class _JadwalSiswaPageState extends State<JadwalSiswaPage> {
     final entries = JadwalService.instance.jadwalSiswa(hari: _hari);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.white,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        titleSpacing: 0,
-        toolbarHeight: 64,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back,
-            color: AppColors.textPrimary,
-            size: 26,
-          ),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Jadwal Pelajaran',
-              style: AppTextStyle.headingSmall.copyWith(fontSize: 18),
-            ),
-            if (kelas.isNotEmpty)
-              Text(
-                'Kelas $kelas',
-                style: AppTextStyle.bodySmall.copyWith(
-                  fontSize: 12,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-          ],
-        ),
-      ),
+      backgroundColor: const Color(0xFFF4F6F9),
       body: Column(
         children: [
+          Container(
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFF157A4F), Color(0xFF22A06B)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.vertical(
+                bottom: Radius.circular(24),
+              ),
+            ),
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 10, 16, 18),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(
+                        Icons.arrow_back_rounded,
+                        color: Colors.white,
+                        size: 24,
+                      ),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Jadwal Pelajaran',
+                            style: AppTextStyle.headingSmall.copyWith(
+                              fontSize: 19,
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            '${entries.length} pelajaran pada ${_hari.label}${kelas.isNotEmpty ? ' · Kelas $kelas' : ''}',
+                            style: AppTextStyle.bodySmall.copyWith(
+                              fontSize: 12,
+                              color: Colors.white.withValues(alpha: 0.85),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: Column(
+              children: [
           const SizedBox(height: 10),
           SizedBox(
             height: 44,
@@ -214,6 +239,9 @@ class _JadwalSiswaPageState extends State<JadwalSiswaPage> {
                     ),
                   ),
           ),
+        ],
+      ),
+    ),
         ],
       ),
     );

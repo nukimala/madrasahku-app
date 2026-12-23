@@ -15,8 +15,14 @@ class MateriPage extends StatefulWidget {
   final VoidCallback? onBack;
   // Berubah nilainya dari luar untuk memicu muat ulang data
   final int refreshTick;
+  final String? initialSubject;
 
-  const MateriPage({super.key, this.onBack, this.refreshTick = 0});
+  const MateriPage({
+    super.key,
+    this.onBack,
+    this.refreshTick = 0,
+    this.initialSubject,
+  });
 
   @override
   State<MateriPage> createState() => _MateriPageState();
@@ -255,28 +261,57 @@ class _MateriPageState extends State<MateriPage> {
     final topikList = _topikList;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header.
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 20, 0),
-              child: Row(
-                children: [
-                  IconButton(
-                    onPressed: _handleBack,
-                    icon: const Icon(
-                      Icons.arrow_back,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  Text('Materi Pembelajaran', style: AppTextStyle.headingSmall),
-                ],
+      backgroundColor: const Color(0xFFF4F6F9),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFF157A4F), Color(0xFF22A06B)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.vertical(
+                bottom: Radius.circular(24),
               ),
             ),
-            const SizedBox(height: 8),
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Materi Pembelajaran',
+                      style: AppTextStyle.headingSmall.copyWith(
+                        fontSize: 19,
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Pelajari materi sesuai mata pelajaran',
+                      style: AppTextStyle.bodySmall.copyWith(
+                        fontSize: 12,
+                        color: Colors.white.withValues(alpha: 0.85),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: SafeArea(
+              top: false,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 16),
 
             // Pencarian dan filter mata pelajaran.
             Padding(
@@ -419,7 +454,9 @@ class _MateriPageState extends State<MateriPage> {
           ],
         ),
       ),
-      // Bottom navigation dikelola oleh SiswaHomePage.
+    ),
+        ],
+      ),
     );
   }
 

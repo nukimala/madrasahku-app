@@ -28,6 +28,7 @@ class _SiswaHomePageState extends State<SiswaHomePage> {
   int _tabTick = 0;
   int _jumlahMateri = 0;
   int _jumlahTugas = 0;
+  String? _firstUnreadSubject;
   List<TugasItem> _tugasTerbaru = [];
   bool _loading = false;
 
@@ -102,9 +103,12 @@ class _SiswaHomePageState extends State<SiswaHomePage> {
       if (mounted) {
         setState(() {
           // Materi yang belum ditandai selesai
-          _jumlahMateri = materi
-              .where((m) => !completedIds.contains(m.id))
-              .length;
+          final unreadMateri =
+              materi.where((m) => !completedIds.contains(m.id)).toList();
+          _jumlahMateri = unreadMateri.length;
+          _firstUnreadSubject = unreadMateri.isNotEmpty
+              ? unreadMateri.first.subjectName
+              : null;
 
           _jumlahTugas = tugasBelumDikerjakan.length;
 
@@ -140,14 +144,18 @@ class _SiswaHomePageState extends State<SiswaHomePage> {
     // Semua halaman dibuat sekali dan dipertahankan state-nya lewat IndexedStack
     final pages = [
       _buildHomeContent(),
-      MateriPage(refreshTick: _tabTick),
+      MateriPage(
+        refreshTick: _tabTick,
+        initialSubject: _firstUnreadSubject,
+      ),
       TugasPage(refreshTick: _tabTick),
       const ProfilSiswaPage(),
     ];
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: const Color(0xFFF4F6F9),
       body: SafeArea(
+        top: false,
         child: IndexedStack(index: _currentIndex, children: pages),
       ),
       bottomNavigationBar: SiswaBottomNav(
@@ -159,94 +167,186 @@ class _SiswaHomePageState extends State<SiswaHomePage> {
 
   // Isi tab Beranda (tarik ke bawah untuk memuat ulang)
   Widget _buildHomeContent() {
+    final namaSiswa = AuthService.instance.currentStudentName ?? 'Siswa';
+    final namaKelas = AuthService.instance.currentStudentClassName ?? 'Siswa';
+
     return RefreshIndicator(
       onRefresh: _muatDataSiswa,
+      color: const Color(0xFF157A4F),
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+        padding: const EdgeInsets.only(bottom: 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header siswa
-            Row(
+            Stack(
+              clipBehavior: Clip.none,
               children: [
                 Container(
-                  width: 48,
-                  height: 48,
+                  width: double.infinity,
                   decoration: const BoxDecoration(
-                    color: Color(0xFFE5E7EB),
-                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      colors: [Color(0xFF157A4F), Color(0xFF22A06B)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.vertical(
+                      bottom: Radius.circular(28),
+                    ),
                   ),
-                  child: const Icon(
-                    Icons.person,
-                    size: 32,
-                    color: Color(0xFF374151),
+                  child: SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 68),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.mosque_rounded,
+                                color: Colors.white,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'MadrasahKu',
+                                style: AppTextStyle.headingSmall.copyWith(
+                                  color: Colors.white,
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          Row(
+                            children: [
+                              Container(
+                                width: 52,
+                                height: 52,
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.2),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.45),
+                                    width: 1.5,
+                                  ),
+                                ),
+                                child: const Icon(
+                                  Icons.person,
+                                  size: 28,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Assalamu’alaikum,',
+                                      style: AppTextStyle.bodySmall.copyWith(
+                                        fontSize: 12,
+                                        color: Colors.white.withValues(
+                                          alpha: 0.85,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      namaSiswa,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTextStyle.headingSmall.copyWith(
+                                        fontSize: 17,
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withValues(
+                                          alpha: 0.18,
+                                        ),
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: Text(
+                                        namaKelas,
+                                        style: AppTextStyle.bodySmall.copyWith(
+                                          fontSize: 11,
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Assalamu’alaikum,', style: AppTextStyle.bodySmall),
-                      Text(
-                        AuthService.instance.currentStudentName ?? 'Siswa',
-                        style: AppTextStyle.headingSmall,
+
+                // Banner motivasi overlapping
+                Positioned(
+                  left: 20,
+                  right: 20,
+                  bottom: -44,
+                  child: Container(
+                    height: 96,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 16,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF1F8A5B), Color(0xFFD4A024)],
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
                       ),
-                      Text('Siswa', style: AppTextStyle.bodySmall),
-                    ],
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF157A4F).withValues(alpha: 0.2),
+                          blurRadius: 14,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'Jadikan ilmu sebagai\n'
+                        'jalan meraih ridha Allah ✨',
+                        style: AppTextStyle.headingSmall.copyWith(
+                          color: AppColors.white,
+                          fontSize: 14.5,
+                          height: 1.4,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ],
             ),
 
-            const SizedBox(height: 24),
+            const SizedBox(height: 60),
 
-            // Banner motivasi dengan gambar masjid
-            Container(
-              width: double.infinity,
-              height: 130,
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF2F9E62), Color(0xFF4ADE80)],
-                  begin: Alignment.bottomLeft,
-                  end: Alignment.topRight,
-                ),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Stack(
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Positioned(
-                    left: 16,
-                    top: 16,
-                    right: 12,
-                    child: Text(
-                      'Jadikan Ilmu sebagai\n'
-                      'jalan meraih ridha Allah',
-                      style: AppTextStyle.headingSmall.copyWith(
-                        color: AppColors.white,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: Image.asset(
-                      'assets/image/masjid.png',
-                      height: 180,
-                      fit: BoxFit.contain,
-                      alignment: Alignment.bottomCenter,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 28),
-
             // Ringkasan aktivitas (tap untuk pindah ke tab terkait)
             Text(
               'Aktivitas Pembelajaran',
@@ -328,6 +428,9 @@ class _SiswaHomePageState extends State<SiswaHomePage> {
                   ),
                 ),
               ),
+            ],
+          ),
+        ),
           ],
         ),
       ),

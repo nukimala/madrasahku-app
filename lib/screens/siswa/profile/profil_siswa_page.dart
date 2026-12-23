@@ -235,40 +235,58 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.white,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(28, 14, 28, 24),
+      backgroundColor: const Color(0xFFF4F6F9),
+      body: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFF157A4F), Color(0xFF22A06B)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.vertical(
+                bottom: Radius.circular(24),
+              ),
+            ),
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Header
-                    Row(
-                      children: [
-                        InkWell(
-                          onTap: _handleBack,
-                          borderRadius: BorderRadius.circular(20),
-                          child: const Padding(
-                            padding: EdgeInsets.all(2),
-                            child: Icon(
-                              Icons.arrow_back,
-                              size: 20,
-                              color: Colors.black,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Text(
-                          'Profil',
-                          style: _poppins(15, FontWeight.w600, Colors.black),
-                        ),
-                      ],
+                    Text(
+                      'Profil Siswa',
+                      style: _poppins(19, FontWeight.w700, Colors.white),
                     ),
-                    const SizedBox(height: 26),
-                    _buildProfileCard(_nama, _kelas),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Informasi akun dan data akademik',
+                      style: _poppins(
+                        12,
+                        FontWeight.w400,
+                        Colors.white.withValues(alpha: 0.85),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: SafeArea(
+              top: false,
+              child: Column(
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildProfileCard(_nama, _kelas),
                     const SizedBox(height: 26),
                     const _SectionTitle(
                       title: 'Data Pribadi',
@@ -344,7 +362,9 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
           ],
         ),
       ),
-      // Bottom navigation dikelola oleh SiswaHomePage.
+    ),
+        ],
+      ),
     );
   }
 
