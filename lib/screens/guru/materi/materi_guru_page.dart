@@ -238,7 +238,6 @@ class _MateriGuruPageState extends State<MateriGuruPage> {
               items: [],
             );
             _topik.add(t);
-            _terbuka.add(t);
             if (tId != null) byTopicId[tId] = t;
           }
 
@@ -255,7 +254,6 @@ class _MateriGuruPageState extends State<MateriGuruPage> {
               items: [],
             );
             _topik.add(t);
-            _terbuka.add(t);
             fallbackTopik = t;
             return t;
           }

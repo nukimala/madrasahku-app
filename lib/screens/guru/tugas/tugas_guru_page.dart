@@ -148,7 +148,6 @@ class _TugasGuruPageState extends State<TugasGuruPage> {
               tugas: [],
             );
             _topik.add(topik);
-            _terbuka.add(topik);
             if (tId != null) byTopicId[tId] = topik;
           }
 
@@ -187,7 +186,6 @@ class _TugasGuruPageState extends State<TugasGuruPage> {
                   tugas: [tg],
                 );
                 _topik.add(fallbackTopik);
-                _terbuka.add(fallbackTopik);
               } else {
                 fallbackTopik.tugas.add(tg);
               }
