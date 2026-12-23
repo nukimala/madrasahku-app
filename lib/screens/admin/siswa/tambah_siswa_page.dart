@@ -121,6 +121,23 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
       initialDate: existingDate ?? DateTime(2012, 1, 1),
       firstDate: DateTime(1990),
       lastDate: DateTime.now(),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: Color(0xFF157A4F),
+              onPrimary: Colors.white,
+              surface: Colors.white,
+              onSurface: Color(0xFF1F2937),
+            ),
+            datePickerTheme: const DatePickerThemeData(
+              backgroundColor: Colors.white,
+              surfaceTintColor: Colors.transparent,
+            ),
+          ),
+          child: child!,
+        );
+      },
     );
 
     // Format tanggal pilihan ke bentuk dd/MM/yyyy lalu tampilkan di field.
@@ -169,26 +186,55 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.white,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        titleSpacing: 0,
-        toolbarHeight: 64,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back,
-              color: AppColors.textPrimary, size: 28),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          _isEditing ? 'Edit Data Siswa' : 'Tambah Data Siswa',
-          style: AppTextStyle.headingSmall.copyWith(fontSize: 20),
-        ),
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
+      backgroundColor: const Color(0xFFF4F6F9),
+      body: Column(
+        children: [
+          // Header gradien hijau melengkung
+          Container(
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFF157A4F), Color(0xFF22A06B)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.vertical(
+                bottom: Radius.circular(24),
+              ),
+            ),
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 10, 16, 18),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(
+                        Icons.arrow_back_rounded,
+                        color: Colors.white,
+                        size: 24,
+                      ),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      _isEditing ? 'Edit Data Siswa' : 'Tambah Data Siswa',
+                      style: AppTextStyle.headingSmall.copyWith(
+                        fontSize: 19,
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: SafeArea(
+              top: false,
+              child: Column(
+                children: [
             // Area form scrollable
             Expanded(
               child: SingleChildScrollView(
@@ -323,6 +369,9 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
           ],
         ),
       ),
+    ),
+        ],
+      ),
     );
   }
 }
@@ -331,9 +380,9 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
 
 const _fieldShadow = [
   BoxShadow(
-    color: Color(0x1F000000),
-    blurRadius: 8,
-    offset: Offset(0, 2),
+    color: Color(0x0A000000),
+    blurRadius: 10,
+    offset: Offset(0, 4),
   ),
 ];
 

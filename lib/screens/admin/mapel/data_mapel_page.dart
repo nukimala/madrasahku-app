@@ -134,28 +134,88 @@ class _DataMapelPageState extends State<DataMapelPage> {
     final hapus = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        // Jelaskan bahwa dialog ini untuk menghapus mata pelajaran.
-        title: Text('Hapus Mata Pelajaran', style: AppTextStyle.headingSmall),
-        // Tampilkan nama mata pelajaran yang akan dihapus.
-        content: Text(
-          'Yakin ingin menghapus ${mapel.nama}?',
-          style: AppTextStyle.bodyMedium,
-        ),
-        actions: [
-          // Tutup dialog dan batalkan penghapusan.
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Batal'),
-          ),
-          // Tutup dialog dan setujui penghapusan.
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text(
-              'Hapus',
-              style: TextStyle(color: AppColors.error),
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        contentPadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: const BoxDecoration(
+                color: Color(0xFFFEE2E2),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.delete_outline_rounded,
+                color: AppColors.error,
+                size: 28,
+              ),
             ),
-          ),
-        ],
+            const SizedBox(height: 16),
+            Text(
+              'Hapus Mata Pelajaran?',
+              textAlign: TextAlign.center,
+              style: AppTextStyle.headingSmall.copyWith(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF1F2937),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Apakah Anda yakin ingin menghapus "${mapel.nama}"? Tindakan ini tidak dapat dibatalkan.',
+              textAlign: TextAlign.center,
+              style: AppTextStyle.bodyMedium.copyWith(
+                fontSize: 13.5,
+                color: const Color(0xFF6B7280),
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 22),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop(dialogContext, false),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF374151),
+                      side: const BorderSide(color: Color(0xFFD1D5DB)),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text(
+                      'Batal',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.pop(dialogContext, true),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.error,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text(
+                      'Hapus',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
     // Hapus hanya jika disetujui dan data memiliki ID.
@@ -241,69 +301,92 @@ class _DataMapelPageState extends State<DataMapelPage> {
     // Siapkan daftar yang sudah disaring berdasarkan kata kunci.
     final data = _filtered;
 
-    // Kerangka utama halaman dengan warna latar tema aplikasi.
     return Scaffold(
-      backgroundColor: AppColors.background,
-      // Bilah atas berisi navigasi, judul, dan tombol tambah.
-      appBar: AppBar(
-        backgroundColor: AppColors.white,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        titleSpacing: 0,
-        toolbarHeight: 64,
-        leading: IconButton(
-          // Tampilkan tombol kembali ke halaman sebelumnya.
-          icon: const Icon(
-            Icons.arrow_back,
-            color: AppColors.textPrimary,
-            size: 28,
-          ),
-          // Tutup halaman saat tombol kembali ditekan.
-          onPressed: () => Navigator.pop(context),
-        ),
-        // Tampilkan judul halaman daftar mata pelajaran.
-        title: Text(
-          'Mata Pelajaran',
-          style: AppTextStyle.headingSmall.copyWith(fontSize: 20),
-        ),
-        actions: [
-          // Beri jarak tombol tambah dari sisi kanan bilah atas.
-          Padding(
-            padding: const EdgeInsets.only(right: 20),
-            child: Center(
-              child: SizedBox(
-                // Atur tinggi tombol tambah.
-                height: 40,
-                child: ElevatedButton(
-                  // Buka formulir kosong untuk menambah mata pelajaran.
-                  onPressed: () => _openForm(),
-                  // Atur warna, ukuran, dan bentuk tombol.
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: AppColors.white,
-                    elevation: 2,
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    minimumSize: Size.zero,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
+      backgroundColor: const Color(0xFFF4F6F9),
+      body: Column(
+        children: [
+          // Header gradien hijau melengkung
+          Container(
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFF157A4F), Color(0xFF22A06B)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.vertical(
+                bottom: Radius.circular(24),
+              ),
+            ),
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 10, 16, 18),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(
+                        Icons.arrow_back_rounded,
+                        color: Colors.white,
+                        size: 24,
+                      ),
+                      onPressed: () => Navigator.pop(context),
                     ),
-                  ),
-                  // Tampilkan label tombol tambah.
-                  child: Text(
-                    '+ Tambah',
-                    style: AppTextStyle.button.copyWith(fontSize: 15),
-                  ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Mata Pelajaran',
+                            style: AppTextStyle.headingSmall.copyWith(
+                              fontSize: 19,
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            '${_mapelList.length} mata pelajaran',
+                            style: AppTextStyle.bodySmall.copyWith(
+                              fontSize: 12,
+                              color: Colors.white.withValues(alpha: 0.85),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => _openForm(),
+                      icon: const Icon(Icons.add_rounded, size: 18),
+                      label: const Text('Tambah'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: BorderSide(
+                          color: Colors.white.withValues(alpha: 0.55),
+                        ),
+                        backgroundColor: Colors.white.withValues(alpha: 0.14),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        minimumSize: const Size(0, 36),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        visualDensity: VisualDensity.compact,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
-        ],
-      ),
-      // Atur jarak konten dari tepi layar.
-      body: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-        child: Column(
-          children: [
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              child: Column(
+                children: [
             // Bungkus kolom pencarian dengan dekorasi kartu.
             Container(
               // Tetapkan tinggi kolom pencarian.
@@ -395,6 +478,9 @@ class _DataMapelPageState extends State<DataMapelPage> {
             ),
           ],
         ),
+      ),
+    ),
+        ],
       ),
     );
   }

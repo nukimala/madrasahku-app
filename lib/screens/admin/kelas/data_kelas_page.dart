@@ -137,28 +137,88 @@ class _DataKelasPageState extends State<DataKelasPage> {
     final hapus = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        // Beri judul dialog konfirmasi.
-        title: Text('Hapus Kelas', style: AppTextStyle.headingSmall),
-        // Tampilkan nama kelas yang akan dihapus.
-        content: Text(
-          'Yakin ingin menghapus kelas ${kelas.nama}?',
-          style: AppTextStyle.bodyMedium,
-        ),
-        actions: [
-          // Tutup dialog dan batalkan penghapusan.
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Batal'),
-          ),
-          // Tutup dialog dan setujui penghapusan.
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text(
-              'Hapus',
-              style: TextStyle(color: AppColors.error),
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        contentPadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: const BoxDecoration(
+                color: Color(0xFFFEE2E2),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.delete_outline_rounded,
+                color: AppColors.error,
+                size: 28,
+              ),
             ),
-          ),
-        ],
+            const SizedBox(height: 16),
+            Text(
+              'Hapus Data Kelas?',
+              textAlign: TextAlign.center,
+              style: AppTextStyle.headingSmall.copyWith(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF1F2937),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Apakah Anda yakin ingin menghapus kelas "${kelas.nama}"? Tindakan ini tidak dapat dibatalkan.',
+              textAlign: TextAlign.center,
+              style: AppTextStyle.bodyMedium.copyWith(
+                fontSize: 13.5,
+                color: const Color(0xFF6B7280),
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 22),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop(dialogContext, false),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF374151),
+                      side: const BorderSide(color: Color(0xFFD1D5DB)),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text(
+                      'Batal',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.pop(dialogContext, true),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.error,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text(
+                      'Hapus',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
     // Hapus hanya jika disetujui dan kelas memiliki ID.
@@ -205,92 +265,114 @@ class _DataKelasPageState extends State<DataKelasPage> {
     // Siapkan data yang sudah disaring untuk ditampilkan.
     final data = _filtered;
 
-    // Kerangka utama halaman dengan warna latar tema aplikasi.
     return Scaffold(
-      backgroundColor: AppColors.background,
-      // Bilah atas berisi navigasi kembali, judul, dan tombol tambah.
-      appBar: AppBar(
-        backgroundColor: AppColors.white,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        titleSpacing: 0,
-        toolbarHeight: 64,
-        leading: IconButton(
-          // Ikon untuk kembali ke halaman sebelumnya.
-          icon: const Icon(
-            Icons.arrow_back,
-            color: AppColors.textPrimary,
-            size: 28,
-          ),
-          // Tutup halaman saat tombol kembali ditekan.
-          onPressed: () => Navigator.pop(context),
-        ),
-        // Tampilkan judul halaman.
-        title: Text(
-          'Data Kelas',
-          style: AppTextStyle.headingSmall.copyWith(fontSize: 20),
-        ),
-        actions: [
-          // Beri jarak dari sisi kanan bilah atas.
-          Padding(
-            padding: const EdgeInsets.only(right: 20),
-            child: Center(
-              child: SizedBox(
-                height: 40,
-                child: ElevatedButton(
-                  // Buka formulir kosong untuk menambahkan kelas baru.
-                  onPressed: () => _openForm(),
-                  // Atur warna, ukuran, dan bentuk tombol tambah.
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: AppColors.white,
-                    elevation: 2,
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    minimumSize: Size.zero,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
+      backgroundColor: const Color(0xFFF4F6F9),
+      body: Column(
+        children: [
+          // Header gradien hijau melengkung
+          Container(
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFF157A4F), Color(0xFF22A06B)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.vertical(
+                bottom: Radius.circular(24),
+              ),
+            ),
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 10, 16, 18),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(
+                        Icons.arrow_back_rounded,
+                        color: Colors.white,
+                        size: 24,
+                      ),
+                      onPressed: () => Navigator.pop(context),
                     ),
-                  ),
-                  // Tampilkan label tombol tambah.
-                  child: Text(
-                    '+ Tambah',
-                    style: AppTextStyle.button.copyWith(fontSize: 15),
-                  ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Data Kelas',
+                            style: AppTextStyle.headingSmall.copyWith(
+                              fontSize: 19,
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            '${_kelasList.length} kelas terdaftar',
+                            style: AppTextStyle.bodySmall.copyWith(
+                              fontSize: 12,
+                              color: Colors.white.withValues(alpha: 0.85),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => _openForm(),
+                      icon: const Icon(Icons.add_rounded, size: 18),
+                      label: const Text('Tambah'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: BorderSide(
+                          color: Colors.white.withValues(alpha: 0.55),
+                        ),
+                        backgroundColor: Colors.white.withValues(alpha: 0.14),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        minimumSize: const Size(0, 36),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        visualDensity: VisualDensity.compact,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
-        ],
-      ),
-      // Atur jarak isi halaman dari tepi layar.
-      body: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-        child: Column(
-          children: [
-            // Baris pencarian dan filter tingkat kelas.
-            Row(
-              children: [
-                Expanded(
-                  child: _SearchField(
-                    // Sambungkan controller dan perubahan teks pencarian.
-                    controller: _searchController,
-                    hint: 'Cari nama kelas...',
-                    onChanged: (value) => setState(() => _keyword = value),
+
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              child: Column(
+                children: [
+                  // Baris pencarian dan filter tingkat kelas.
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _SearchField(
+                          controller: _searchController,
+                          hint: 'Cari nama kelas...',
+                          onChanged: (value) =>
+                              setState(() => _keyword = value),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      _TingkatFilter(
+                        value: _selectedTingkat,
+                        onChanged: (value) =>
+                            setState(() => _selectedTingkat = value),
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(width: 12),
-                // Filter daftar berdasarkan tingkat kelas.
-                _TingkatFilter(
-                  value: _selectedTingkat,
-                  onChanged: (value) =>
-                      setState(() => _selectedTingkat = value),
-                ),
-              ],
-            ),
-            // Beri jarak antara kontrol pencarian dan daftar kelas.
-            const SizedBox(height: 24),
-            // Gunakan sisa tinggi halaman untuk status atau daftar.
-            Expanded(
+                  const SizedBox(height: 16),
+                  Expanded(
               // Tampilkan indikator saat data masih dimuat.
               child: _isLoading
                   ? const Center(child: CircularProgressIndicator())
@@ -350,6 +432,9 @@ class _DataKelasPageState extends State<DataKelasPage> {
           ],
         ),
       ),
+    ),
+        ],
+      ),
     );
   }
 }
@@ -366,56 +451,138 @@ class _KelasCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Bungkus isi kartu dengan latar, bayangan, dan sudut membulat.
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-      decoration: _cardDecoration(),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0A000000),
+            blurRadius: 10,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
       child: Row(
         children: [
-          // Ikon dokumen sebagai penanda informasi kelas.
-          const _DocumentIcon(),
-          const SizedBox(width: 14),
-          // Tampilkan nama, tingkat, wali kelas, dan tahun ajaran.
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: const Color(0xFF0D9488).withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Icon(
+              Icons.meeting_room_outlined,
+              color: Color(0xFF0D9488),
+              size: 24,
+            ),
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  // Nama utama kelas.
-                  kelas.nama,
-                  style: AppTextStyle.headingSmall.copyWith(fontSize: 16),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        kelas.nama,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyle.headingSmall.copyWith(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF1F2937),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFCCFBF1),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        'Tingkat ${kelas.tingkat}',
+                        style: AppTextStyle.bodySmall.copyWith(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF0D9488),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 4),
                 Text(
-                  // Tingkat kelas yang sedang ditampilkan.
-                  'Tingkat ${kelas.tingkat}',
-                  style: AppTextStyle.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                Text(
-                  // Wali kelas dan tahun ajaran, dengan teks panjang dipotong.
                   'Wali: ${kelas.waliKelas ?? 'Belum ditentukan'} · ${kelas.tahunAjaran}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyle.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                    color: const Color(0xFF6B7280),
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          // Sediakan menu untuk mengedit atau menghapus kelas.
+          const SizedBox(width: 4),
           PopupMenuButton<String>(
             color: AppColors.white,
+            padding: EdgeInsets.zero,
+            icon: const Icon(
+              Icons.more_vert_rounded,
+              size: 22,
+              color: Color(0xFF6B7280),
+            ),
             onSelected: onAction,
-            icon: const Icon(Icons.more_vert, color: AppColors.textPrimary),
             itemBuilder: (_) => [
-              // Opsi untuk mengubah data kelas.
-              const PopupMenuItem(value: 'edit', child: Text('Edit')),
-              // Opsi untuk menghapus data kelas.
-              const PopupMenuItem(value: 'delete', child: Text('Hapus')),
+              PopupMenuItem(
+                value: 'edit',
+                height: 44,
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.edit_outlined,
+                      size: 18,
+                      color: Color(0xFF374151),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      'Edit',
+                      style: AppTextStyle.bodyMedium.copyWith(fontSize: 14),
+                    ),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'delete',
+                height: 44,
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.delete_outline_rounded,
+                      size: 18,
+                      color: AppColors.error,
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      'Hapus',
+                      style: AppTextStyle.bodyMedium.copyWith(
+                        fontSize: 14,
+                        color: AppColors.error,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
         ],

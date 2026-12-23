@@ -86,34 +86,56 @@ class _TambahMapelPageState extends State<TambahMapelPage> {
     // Tentukan mode tambah atau ubah dari data awal yang diberikan.
     final isEditing = widget.mapel != null;
 
-    // Kerangka halaman dengan warna latar tema aplikasi.
     return Scaffold(
-      backgroundColor: AppColors.background,
-      // Bilah atas berisi tombol kembali dan judul formulir.
-      appBar: AppBar(
-        backgroundColor: AppColors.white,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        titleSpacing: 0,
-        toolbarHeight: 64,
-        leading: IconButton(
-          // Tampilkan ikon untuk kembali ke halaman sebelumnya.
-          icon: const Icon(
-            Icons.arrow_back,
-            color: AppColors.textPrimary,
-            size: 28,
+      backgroundColor: const Color(0xFFF4F6F9),
+      body: Column(
+        children: [
+          // Header gradien hijau melengkung
+          Container(
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFF157A4F), Color(0xFF22A06B)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.vertical(
+                bottom: Radius.circular(24),
+              ),
+            ),
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 10, 16, 18),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(
+                        Icons.arrow_back_rounded,
+                        color: Colors.white,
+                        size: 24,
+                      ),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      isEditing
+                          ? 'Ubah Mata Pelajaran'
+                          : 'Tambah Mata Pelajaran',
+                      style: AppTextStyle.headingSmall.copyWith(
+                        fontSize: 19,
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
-          // Tutup formulir tanpa mengirim data saat tombol kembali ditekan.
-          onPressed: () => Navigator.pop(context),
-        ),
-        // Bedakan judul berdasarkan mode tambah atau ubah.
-        title: Text(
-          isEditing ? 'Ubah Mata Pelajaran' : 'Tambah Mata Pelajaran',
-          style: AppTextStyle.headingSmall.copyWith(fontSize: 20),
-        ),
-      ),
-      // Jaga konten agar tidak tertutup area sistem.
-      body: SafeArea(
+          Expanded(
+            child: SafeArea(
+              top: false,
         child: Column(
           children: [
             // Gunakan sisa tinggi halaman untuk formulir yang bisa digulir.
@@ -216,6 +238,9 @@ class _TambahMapelPageState extends State<TambahMapelPage> {
             ),
           ],
         ),
+      ),
+    ),
+        ],
       ),
     );
   }
