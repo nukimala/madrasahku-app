@@ -108,81 +108,118 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    // Palet warna utama yang dipakai pada tampilan halaman login.
-    const green = Color(0xFF219653);
-    const darkGreen = Color(0xFF104D38);
-    const muted = Color(0xFF8A9B91);
+    const green = Color(0xFF157A4F);
+    const muted = Color(0xFF6B7280);
 
     return Scaffold(
-      backgroundColor: Colors.white,
-      // SafeArea menjaga konten agar tidak tertutup notch, status bar, atau navigation bar.
-      body: SafeArea(
-        // LayoutBuilder membaca ukuran layar tersedia agar konten tetap rata tengah dan responsif.
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            // SingleChildScrollView mencegah overflow saat keyboard muncul di layar kecil.
-            return SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 36),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                child: Center(
-                  // Batasi lebar maksimum form (420px) agar tetap rapi di tablet maupun HP.
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 420),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const SizedBox(height: 60),
-
-                        // Logo aplikasi Madrasahku dengan ikon cadangan jika asset gagal dimuat.
-                        Image.asset(
-                          'assets/image/LOGO_MTS.png',
-                          height: 145,
-                          fit: BoxFit.contain,
-                          errorBuilder: (context, error, stackTrace) {
-                            return const Icon(
-                              Icons.school_rounded,
-                              size: 120,
-                              color: green,
-                            );
-                          },
-                        ),
-
-                        const SizedBox(height: 12),
-
-                        // Judul nama aplikasi
-                        const Text(
-                          'Madrasahku',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 27,
-                            fontWeight: FontWeight.bold,
-                            color: darkGreen,
+      backgroundColor: const Color(0xFFF4F6F9),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          return SingleChildScrollView(
+            child: Column(
+              children: [
+                // Header gradien hijau melengkung dengan logo
+                Container(
+                  width: double.infinity,
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [Color(0xFF157A4F), Color(0xFF22A06B)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.vertical(
+                      bottom: Radius.circular(32),
+                    ),
+                  ),
+                  child: SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 28, 24, 34),
+                      child: Column(
+                        children: [
+                          Container(
+                            width: 96,
+                            height: 96,
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.12),
+                                  blurRadius: 16,
+                                  offset: const Offset(0, 6),
+                                ),
+                              ],
+                            ),
+                            child: Image.asset(
+                              'assets/image/LOGO_MTS.png',
+                              fit: BoxFit.contain,
+                              errorBuilder: (context, error, stackTrace) {
+                                return const Icon(
+                                  Icons.school_rounded,
+                                  size: 56,
+                                  color: green,
+                                );
+                              },
+                            ),
                           ),
-                        ),
-
-                        const SizedBox(height: 4),
-
-                        // Subjudul identitas madrasah
-                        const Text(
-                          'MTs Al-Huda Gondang',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 13, color: darkGreen),
-                        ),
-
-                        const SizedBox(height: 45),
-
-                        // Teks sambutan
-                        const Text(
-                          'Selamat datang',
-                          style: TextStyle(
-                            fontSize: 21,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.black,
+                          const SizedBox(height: 14),
+                          const Text(
+                            'MadrasahKu',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
                           ),
-                        ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'MTs Al-Huda Gondang',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Colors.white.withValues(alpha: 0.88),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
 
-                        const SizedBox(height: 6),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 420),
+                      child: Container(
+                        padding: const EdgeInsets.all(22),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: const Color(0xFFE5E7EB)),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x0A000000),
+                              blurRadius: 14,
+                              offset: Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const Text(
+                              'Selamat Datang',
+                              style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF1F2937),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
 
                         const Text(
                           'Masuk Ke Akun Anda Untuk Melanjutkan\n'
@@ -319,15 +356,16 @@ class _LoginPageState extends State<LoginPage> {
                           ],
                         ),
 
-                        const SizedBox(height: 30),
                       ],
                     ),
                   ),
                 ),
-              ),
-            );
-          },
-        ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
